@@ -1,4 +1,5 @@
 // Settings to try. The Toanhenge's start from the design overview; the variants' were written for this app around their own diodes.
+// The Slope's six are the design page's, with Level turned up full: the pedal is much quieter than bypass at the design's own 65 to 70%.
 // Each is [name, what it sounds like, changes from the printed knob settings].
 function makePresets(M){
 const at=f=>{let a=0,b=1;for(let i=0;i<30;i++){const m=(a+b)/2;M.cutoffHz(m)<f?a=m:b=m}return a}; // Cutoff knob position for a frequency
@@ -71,4 +72,14 @@ henge:[[0.54,0.49],[0.56,0.51],[0.75,0.7],[0.66,0.61],[0.68,0.63],[0.43,0.38],[0
 tomb:[[0.69,0.64],[0.86,0.81],[0.73,0.68],[0.6,0.55],null,[0.85,0.8],[0.46,0.41],[0.8,0.75],[0.57,0.52],[0.49,0.44],[0.74,0.69],[0.83,0.78]],
 cairn:[[0.72,0.67],[0.65,0.6],[0.82,0.77],[0.53,0.48],[0.72,0.67],null,[0.48,0.43],[0.42,0.37],[0.41,0.36],[0.51,0.46],[0.6,0.55],[0.78,0.73]]};
 for(const k in PRESETS)PRESETS[k].flatMap(c=>c[1]).forEach((p,i)=>{const v=VOLS[k][i];if(v)[p[2].volL,p[2].volH]=v});
+const sl=(n,t,...v)=>[n,t,Object.fromEntries(['atk','dec','sus','rel','sens','retrig','start','sweep','peak','clean','mode'].map((k,i)=>[k,v[i]]).concat([['level',1],['on',1]]))];
+PRESETS.slope=[
+ ['Filter',[
+  sl('Funk quack','Snaps open and shut on every note',.2,.45,.12,.3,.65,.95,.3,.68,.6,.25,1),
+  sl('Synth pluck','Instant, wide sweep from very dark',0,.5,.15,.35,.65,.95,.12,.8,.45,0,1),
+  sl('Slow open','Each note brightens as it rings',.8,.5,.85,.5,.7,.6,.1,.75,.4,.15,1),
+  sl('Dark and round','A small, soft movement down low',.1,.3,.5,.4,.65,.8,.35,.25,.1,0,1)]],
+ ['Volume',[
+  sl('Volume swell','Notes fade in with no pick attack',.65,.5,.9,.45,.65,.9,.3,.68,.6,0,0),
+  sl('Tight stab','Cuts every note short',0,.36,.05,.15,.6,.95,.3,.68,.6,.1,0)]]];
 return PRESETS}

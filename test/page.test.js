@@ -33,5 +33,17 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#pd-cairn').check({force:true});assert.equal(await knob(),'100');
   await page.waitForTimeout(400);await page.reload();
   assert.equal(await face(),'Toancairn pedal');assert.equal(await knob(),'100');
+  // The Slope has its own graphs in place of the drives' ones
+  await page.locator('#pd-slope').check({force:true});assert.equal(await face(),'Slope pedal');
+  assert.ok(await page.locator('#sv').isVisible());assert.ok(!await page.locator('#ov').isVisible());
+  await page.locator('#src-riff').check({force:true});if(await page.locator('#go').textContent()==='Start')await page.locator('#go').click();await moving('mo');
+  await page.waitForFunction(()=>document.getElementById('sg').textContent==='Open'&&/Hz$/.test(document.getElementById('sc').textContent),null,{timeout:15000});
+  await page.locator('#k-mode').click();await page.waitForFunction(()=>/dB$/.test(document.getElementById('sc').textContent),null,{timeout:5000});
+  await page.locator('#pre button').first().click();assert.equal(await page.locator('#v-mode').textContent(),'Filter');
+  const fits=await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight);assert.ok(fits,'desktop page scrolls with the Slope');
+  await page.locator('#k-on').click();await page.waitForFunction(()=>document.getElementById('sg').textContent==='Bypassed',null,{timeout:5000});
+  await page.locator('#k-atk').press('End');await page.waitForTimeout(400);await page.reload();
+  assert.equal(await face(),'Slope pedal');assert.equal(await page.locator('#k-atk').getAttribute('aria-valuenow'),'100');
+  await page.locator('#pd-henge').check({force:true});assert.equal(await knob(),was);assert.ok(await page.locator('#ov').isVisible());
   assert.deepEqual(errors,[]);
 });

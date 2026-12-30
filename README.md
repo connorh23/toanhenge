@@ -1,6 +1,6 @@
 # Toanhenge
 
-A playable web model of the Toanhenge crossover dual drive guitar pedal, at circuit design v0.6, and its two variants: the heavier Toantomb and the cleaner Toancairn. Plug in a guitar, load a recording or use the demo riff, then turn the knobs.
+A playable web model of the Toanhenge crossover dual drive guitar pedal, at circuit design v0.6, and its two variants: the heavier Toantomb and the cleaner Toancairn. It also has the Slope, an ADSR envelope filter, from its bass R1 design. Plug in a guitar, load a recording or use the demo riff, then turn the knobs.
 
 **Play it:** https://connorh23.github.io/toanhenge/
 
@@ -9,7 +9,7 @@ A playable web model of the Toanhenge crossover dual drive guitar pedal, at circ
 - `src/index.html`: the page. `/*@include dsp.js*/` marks where a script is pasted in.
 - `src/dsp.js`: the audio model of the circuit.
 - `src/meter.js`: the overdrive window's calculations.
-- `src/art.js`: the three faceplates' artwork, from the design canvas.
+- `src/art.js`: the three drive pedals' artwork, from the design canvas. The Slope's faceplate is in the page.
 - `src/presets.js`: the settings to try for each pedal.
 - `build.js`: writes the single-file app to `dist/index.html`.
 - `test/`: the checks every pull request must pass. The page test needs Google Chrome.

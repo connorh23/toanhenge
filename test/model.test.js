@@ -1,4 +1,4 @@
-// Guards on the audio model. The numbers are the v0.6 design's; change them only when the design changes.
+// Guards on the audio model. The numbers are the v0.6 design's, and the Slope's are its bass R1 design page's; change them only when the design changes.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const src=f=>fs.readFileSync(path.join(__dirname,'..','src',f),'utf8');
 const {M,meter}=new Function(src('dsp.js')+src('meter.js')+';const M=makeCore();return{M,meter:()=>makeMeter(M)}')();
@@ -33,7 +33,7 @@ test('output stays finite and bounded under loud noise and random switching',()=
   let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647; // fixed sequence, so a failure repeats
   const c=new M.Core(44100),x=new Float32Array(128),y=new Float32Array(128);
   for(let b=0;b<8000;b++){
-    if(b%20===0)c.set({pedal:['henge','tomb','cairn'][rnd()*3|0],lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
+    if(b%20===0)c.set({pedal:['henge','tomb','cairn','slope'][rnd()*4|0],atk:rnd(),dec:rnd(),sus:rnd(),rel:rnd(),sens:rnd(),retrig:rnd(),start:rnd(),sweep:rnd(),peak:rnd(),clean:rnd(),level:rnd(),mode:rnd()>.5?1:0,on:rnd()>.2?1:0,lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
     for(let k=0;k<128;k++)x[k]=(rnd()*2-1)*(b%7<3?8:.2);
     c.process(x,y,128);for(const v of y)assert.ok(Number.isFinite(v)&&Math.abs(v)<=1,`block ${b}: ${v}`)}});
 
@@ -52,3 +52,34 @@ test('the variants clip as the design describes: Toantomb first, Toancairn last'
   for(const[pedal,ch,clip,light,hard]of[['tomb','lo',0,19,31],['tomb','lo',1,22,27],['tomb','lo',2,16,22],['tomb','hi',0,30,31],['tomb','hi',1,22,27],
     ['cairn','lo',0,0,0],['cairn','lo',1,0,7],['cairn','lo',2,1,19],['cairn','hi',0,0,0],['cairn','hi',1,0,1],['cairn','hi',2,1,19]]){
     near(thd(pedal,ch,clip,.02),light,6,`${pedal} ${ch} ${clip} light, %`);near(thd(pedal,ch,clip,.15),hard,6,`${pedal} ${ch} ${clip} hard, %`)}});
+
+/* The Slope */
+const SLOPE={pedal:'slope',atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:0,level:1,mode:1,on:1};
+const slope=(q,x)=>{const c=new M.Core(FS),y=new Float32Array(x.length),log=[];c.set({...SLOPE,cab:0,out:0,...q});c.snap();for(let i=0;i<x.length;i+=1200){c.process(x.subarray(i,i+1200),y.subarray(i,i+1200),Math.min(1200,x.length-i));log.push(...c.meters().s)}
+  const rows=[];for(let i=0;i<log.length;i+=6)rows.push(log.slice(i,i+6));return{y,rows}};
+// bass-like notes, damped for 30 ms before the next one
+const notes=(at,f,len)=>{const x=new Float32Array(FS*len);at.forEach((a,i)=>{const end=Math.min(len-1,(at[i+1]??1e9)-.03);for(let k=Math.ceil(a*FS);k<end*FS;k++){const t=k/FS-a;for(let h=1;h<8;h++)x[k]+=.15/h*Math.sin(TAU*f[i]*h*t+h)*Math.exp(-t*(.6+.5*h))}});return x};
+
+test('the Slope filter covers the design range',()=>{
+  [97,207,441,939,1992].forEach((want,i)=>near(M.slopeCut(i/4,.25,.7),want,want*.01,`envelope at ${i*25}%, Hz`));
+  near(M.slopeCut(0,0,0),45,2,'lowest, Hz');near(M.slopeCut(0,1,0),830,8,'highest START, Hz');near(M.slopeCut(1,1,1),5000,200,'ceiling, Hz');
+  near(db(M.slopeVca(1)),2,.3,'volume mode at the top, dB')});
+
+test('the Slope sounds the way its graph says, in both modes',()=>{
+  // full SUSTAIN and a steady tone hold the envelope still
+  for(const q of[{},{peak:0},{peak:1},{clean:.25},{clean:1},{level:.65},{mode:0},{mode:0,clean:.4}])for(const f of[60,440,1500,4000]){
+    const p={...SLOPE,sus:1,sens:1,...q},e=M.slopeSustain(1),{y}=slope(p,sine(f,.05,FS*2));
+    near(db(level(y,f,FS)/.05),db(M.slopeGain(f,p,M.slopeCut(e,p.start,p.sweep),M.slopeVca(e))),.5,`${JSON.stringify(q)} at ${f} Hz, dB`)}});
+
+test('the Slope catches every slow note once, then rests',()=>{
+  const at=[.2,1,1.8,2.6],{rows}=slope({},notes(at,[82.4,98,110,82.4],5)),hit=rows.flatMap((r,i)=>r[5]?[(i+1)*.008]:[]);
+  assert.equal(hit.length,4,`starts at ${hit.map(t=>t.toFixed(2))}`);hit.forEach((t,i)=>near(t,at[i],.02,`note ${i+1}, s`));
+  const top=Math.max(...rows.map(r=>r[2]));near(top,M.slopeCut(1,.3,.68),60,'fully open, Hz');
+  assert.equal(rows.at(-1)[4],0);near(rows.at(-1)[2],M.slopeCut(0,.3,.68),3,'at rest, Hz')});
+
+test('the Slope attack takes as long as its knob says',()=>{
+  const x=notes([.1],[110],4);for(const atk of[.4,.7]){const{rows}=slope({atk,sus:1},x),top=M.slopeCut(1,.3,.68),i=rows.findIndex(r=>r[2]>top*.98),s=rows.findIndex(r=>r[5]);
+    const want=M.slopeR(atk)*2.2e-6*1.1;near((i-s)*.008,want,want*.12+.012,`ATTACK ${atk}, s`)}});
+
+test('the Slope in bypass passes the input untouched',()=>{
+  const x=notes([.1],[110],2),{y,rows}=slope({on:0},x);for(let i=0;i<x.length;i++)assert.ok(Math.abs(y[i]-x[i])<1e-6);assert.ok(rows.every(r=>r[4]===-1))});
