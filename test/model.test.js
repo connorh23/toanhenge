@@ -18,12 +18,12 @@ test('clean bands sum almost flat at Split and Full, and leave a gap at Gap',()=
   for(const blend of[1/3,1])for(const f of[60,480,3000,10000])near(clean({blend},f),-.6,.6,`blend ${blend.toFixed(2)} at ${f} Hz, dB`);
   near(clean({blend:0},480),-8.2,.3,'Gap at the cutoff, dB')});
 
-test('drive gain reaches about 21 to 41 dB',()=>{
-  for(const[ch,f]of[['lo',700],['hi',1500]])for(const[g,want]of[[0,20.7],[1,41]]){
-    const c=new M.Core(FS);c.set({gainL:g,gainH:g,toneL:1,toneH:1,clipL:0,clipH:0});c.snap();
+test('drive gain spans 21 to 41 dB, 27 to 48 on the Toantomb and 15 to 35 on the Toancairn',()=>{
+  for(const[pedal,min,max]of[['henge',20.7,41],['tomb',27,47.5],['cairn',15,34.8]])for(const[ch,f]of[['lo',700],['hi',1500]])for(const[g,want]of[[0,min],[1,max]]){
+    const c=new M.Core(FS);c.set({pedal,gainL:g,gainH:g,toneL:1,toneH:1,dL:'none',dH:'none'});c.snap(); // no diodes: a Schottky leaks enough to trim the gain
     const n=c.f*1.25|0,from=n-c.f;let a=0,b=0;
     for(let k=0;k<n;k++){const v=c[ch].run(1e-4*Math.sin(TAU*f*k/c.f));if(k>=from){a+=v*Math.cos(TAU*f*k/c.f);b+=v*Math.sin(TAU*f*k/c.f)}}
-    near(db(2*Math.hypot(a,b)/c.f/1e-4),want,.5,`${ch} gain ${g}, dB`)}});
+    near(db(2*Math.hypot(a,b)/c.f/1e-4),want,.5,`${pedal} ${ch} gain ${g}, dB`)}});
 
 test('the pedal adds no more than 4 samples of delay',()=>{
   const x=new Float32Array(400);x[10]=.1;const y=run({...BASE,lo:0,hi:0,force:1},x);
@@ -33,13 +33,22 @@ test('output stays finite and bounded under loud noise and random switching',()=
   let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647; // fixed sequence, so a failure repeats
   const c=new M.Core(44100),x=new Float32Array(128),y=new Float32Array(128);
   for(let b=0;b<8000;b++){
-    if(b%20===0)c.set({lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
+    if(b%20===0)c.set({pedal:['henge','tomb','cairn'][rnd()*3|0],lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
     for(let k=0;k<128;k++)x[k]=(rnd()*2-1)*(b%7<3?8:.2);
     c.process(x,y,128);for(const v of y)assert.ok(Number.isFinite(v)&&Math.abs(v)<=1,`block ${b}: ${v}`)}});
 
 test('the overdrive window agrees with the audio model',()=>{
   const tones=[[82,1],[196,.7],[392,.5],[790,.3],[1570,.15],[3130,.08],[6270,.04]],n=FS*2;
-  for(const[name,q,a,tol]of[['quiet',{},.0003,.6],['quiet gap',{blend:0},.0003,.6],['loud',{},.12,1.2],['loud LEDs',{clipL:0,clipH:0,gainL:.8,gainH:.8},.15,1.2]]){
+  for(const[name,q,a,tol]of[['quiet',{},.0003,.6],['quiet gap',{blend:0},.0003,.6],['loud',{},.12,1.2],['loud LEDs',{clipL:0,clipH:0,gainL:.8,gainH:.8},.15,1.2],['quiet Toantomb',{pedal:'tomb'},.0001,.6],['loud Toantomb',{pedal:'tomb'},.12,1.2],['quiet Toancairn',{pedal:'cairn'},.0003,.6],['loud Toancairn',{pedal:'cairn'},.12,1.2]]){
     const p={...BASE,...q},x=new Float32Array(n);for(let i=0;i<n;i++)for(const[f,g]of tones)x[i]+=a*g*Math.sin(TAU*f*i/FS+f);
     const y=run(p,x,-20),k=meter();let r;for(let j=0;j<12;j++)r=k.run({x:x.subarray(FS+j*3000,FS+j*3000+k.LEN),fs:FS,p});
     for(const[f]of tones){const b=Math.round(3*Math.log2(f/50)),shown=db(k.gains(f,p,{lo:r.lo?.b[b],hi:r.hi?.b[b]}).out);near(shown,+db(level(y,f,FS)*10/level(x,f,FS)).toFixed(2),tol,`${name} at ${f} Hz, dB`)}}});
+
+test('the variants clip as the design describes: Toantomb first, Toancairn last',()=>{
+  const thd=(pedal,ch,clip,a)=>{const f=ch==='lo'?110:1000,c=new M.Core(FS);c.set({pedal,gainL:.35,gainH:.35,clipL:clip,clipH:clip});c.snap();
+    const d=c[ch],F=c.f,n=F/10,y=[];for(let k=0;k<n*3;k++){const v=a*Math.sin(TAU*f*k/F);d.run(v);if(k>=n*2)y.push(v+d.vf)}
+    const h=m=>{let x=0,z=0;for(let k=0;k<n;k++){x+=y[k]*Math.cos(TAU*f*m*k/F);z+=y[k]*Math.sin(TAU*f*m*k/F)}return Math.hypot(x,z)};let t=0;for(let m=2;m<12;m++)t+=h(m)**2;return 100*Math.sqrt(t)/h(1)};
+  // Harmonic distortion in %, light and hard pick, from the design's sound sheets. Its Gain scale differs, so .35 here stands for its 60%.
+  for(const[pedal,ch,clip,light,hard]of[['tomb','lo',0,19,31],['tomb','lo',1,22,27],['tomb','lo',2,16,22],['tomb','hi',0,30,31],['tomb','hi',1,22,27],
+    ['cairn','lo',0,0,0],['cairn','lo',1,0,7],['cairn','lo',2,1,19],['cairn','hi',0,0,0],['cairn','hi',1,0,1],['cairn','hi',2,1,19]]){
+    near(thd(pedal,ch,clip,.02),light,6,`${pedal} ${ch} ${clip} light, %`);near(thd(pedal,ch,clip,.15),hard,6,`${pedal} ${ch} ${clip} hard, %`)}});

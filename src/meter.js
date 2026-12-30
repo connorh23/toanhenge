@@ -15,9 +15,10 @@ function makeMeter(M){
     const A=gs+gb+(p.lo?0:1/47000),B=gs+gb+(p.hi?0:1/47000),D=gs/(A*B-gb*gb),vl=new Float64Array(n),vh=new Float64Array(n);let s1=0,s2=0;
     for(let i=0;i<n;i++){const h=(x[i]-(dq+g)*s1-s2)*a,b=g*h+s1;s1=b+g*h;const l=g*b+s2;s2=l+g*b;vl[i]=(-l*B+h*gb)*D;vh[i]=(h*A-l*gb)*D}
     const out={};
-    for(const [k,v,rf,set,cin,cfb]of[['lo',vl,M.gainR(p.gainL),M.setOf(p,'lo'),470e-9,100e-12],['hi',vh,M.gainR(p.gainH),M.setOf(p,'hi'),100e-9,47e-12]]){
-      const d=new M.Drive(fs,cin,cfb),act=new Float64Array(n),lin=new Float64Array(n);d.set(rf,set,1000,1);
-      const gr=1/(4700*(1+d.g));let s=0,vf=0;
+    const u=M.pedal(p);
+    for(const [k,v,rf,set,cin,cfb]of[['lo',vl,M.gainR(p.gainL),M.setOf(p,'lo'),u.lo,100e-12],['hi',vh,M.gainR(p.gainH),M.setOf(p,'hi'),u.hi,47e-12]]){
+      const d=new M.Drive(fs,u.r,cin,cfb),act=new Float64Array(n),lin=new Float64Array(n);d.set(rf,set,1000,1);
+      const gr=d.gr;let s=0,vf=0;
       for(let i=0;i<n;i++){d.run(v[i]);act[i]=Math.max(-3,Math.min(3,v[i]+d.vf));
         vf=((v[i]-s)*gr+d.gc*vf)/d.G;const lp=(d.g*v[i]+s)/(1+d.g);s=2*lp-s;lin[i]=v[i]+vf}
       const V=spec(v),Y=spec(act),L=spec(lin),q=acc[k],keep=.65;q.ll*=keep;q.la*=keep;
@@ -35,10 +36,10 @@ function makeMeter(M){
   const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],div=(a,b)=>{const m=b[0]**2+b[1]**2;return[(a[0]*b[0]+a[1]*b[1])/m,(a[1]*b[0]-a[0]*b[1])/m]};
   function gains(f,p,od){                               // od: {lo,hi} dB lost to clipping at f
     const r=f/M.cutoffHz(p.cut),den=[1-r*r,r*M.damp(p.blend)],l=div([-1,0],den),h=div([-r*r,0],den),gs=1/1600,gb=1/M.blendR(p.blend);
-    const A=gs+gb+(p.lo?0:1/47000),B=gs+gb+(p.hi?0:1/47000),D=gs/(A*B-gb*gb),o={lo:0,hi:0,cl:0};let t=[0,0];
-    for(const [k,v,rf,cin,cfb,ct,tone,vol]of[['lo',[(l[0]*B+h[0]*gb)*D,(l[1]*B+h[1]*gb)*D],M.gainR(p.gainL),470e-9,100e-12+M.setOf(p,'lo').c,4.7e-9,p.toneL,p.volL],['hi',[(h[0]*A+l[0]*gb)*D,(h[1]*A+l[1]*gb)*D],M.gainR(p.gainH),100e-9,47e-12+M.setOf(p,'hi').c,1.5e-9,p.toneH,p.volH]]){
+    const A=gs+gb+(p.lo?0:1/47000),B=gs+gb+(p.hi?0:1/47000),D=gs/(A*B-gb*gb),u=M.pedal(p),o={lo:0,hi:0,cl:0};let t=[0,0];
+    for(const [k,v,rf,cin,cfb,ct,tone,vol]of[['lo',[(l[0]*B+h[0]*gb)*D,(l[1]*B+h[1]*gb)*D],M.gainR(p.gainL),u.lo,100e-12+M.setOf(p,'lo').c,4.7e-9,p.toneL,p.volL],['hi',[(h[0]*A+l[0]*gb)*D,(h[1]*A+l[1]*gb)*D],M.gainR(p.gainH),u.hi,47e-12+M.setOf(p,'hi').c,1.5e-9,p.toneH,p.volH]]){
       if(!p[k]){t=[t[0]+v[0],t[1]+v[1]];continue}
-      const w=2*Math.PI*f,z=div([rf,0],[1,w*rf*cfb]),q=div(z,[4700,-1/(w*cin)]),dr=mul(v,[1+q[0],q[1]]);
+      const w=2*Math.PI*f,z=div([rf,0],[1,w*rf*cfb]),q=div(z,[u.r,-1/(w*cin)]),dr=mul(v,[1+q[0],q[1]]);
       o[k]=Math.hypot(dr[0],dr[1]);const c=10**(-(od?.[k]||0)/20)*M.volume(vol),y=div([dr[0]*c,dr[1]*c],[1,f/M.toneHz(tone,ct)]);t=[t[0]+y[0],t[1]+y[1]]}
     o.out=p.lo||p.hi?Math.hypot(t[0],t[1]):1;return o}
   return{run,gains,BANDS,LEN:WARM+N}}

@@ -1,4 +1,4 @@
-// Toanhenge v0.6 audio model. Component values come from the schematic; signals are in volts.
+// Toanhenge v0.6 audio model, with its Toantomb and Toancairn variants. Component values come from the schematic; signals are in volts.
 // Plain function so that the same source runs in the AudioWorklet, in a ScriptProcessor fallback and in tests.
 function makeCore(){
   const TAU=2*Math.PI, OS=4, RAIL=3, STEP=16;
@@ -7,6 +7,7 @@ function makeCore(){
   // Diode sets: forward current Is*(exp(v/a)-1); p = output swinging up, n = output swinging down.
   // The fitted parts and the alternatives in the design overview. c = capacitance across the pair, where it is large enough to hear.
   const pair=(i,a,c=0)=>({ip:i,ap:a,in:i,an:a,c}),uneven=(i,a)=>({ip:i,ap:a,in:i,an:2*a,c:0}); // uneven: one against two in series
+  const mixed=([i,a],[j,b])=>({ip:i,ap:a,in:j,an:b,c:0}),SIL=[2.52e-9,.0453],B46=[1e-7,.0285],RED=[9.32e-11,.0964],GRN=[4.2e-12,.1]; // mixed: two different diodes, the lower-voltage one swinging up
   const DIODES={
     sil:pair(2.52e-9,.0453),  same:pair(2.52e-9,.0453), sil2:uneven(2.52e-9,.0453),
     s1m:pair(1.8e-8,.045),    s1m2:uneven(1.8e-8,.045),
@@ -14,9 +15,16 @@ function makeCore(){
     grn:pair(4.2e-12,.1),     blu:pair(1.04e-14,.1),
     b46:pair(1e-7,.0285),     b41:pair(2.5e-8,.0285),   b54:pair(2.12e-7,.0259),
     ss14:pair(4e-6,.027,6e-10), ge:pair(2.6e-6,.0414),
+    b462:uneven(...B46),       redsil:mixed(SIL,RED),   redb46:mixed(B46,RED),   silb46:mixed(B46,SIL), grnsil:mixed(SIL,GRN),
     mos:pair(5.4e-10,.07),    none:pair(1e-30,.1)};     // none: the op amp meets its supply first
-  const SETS={lo:['red','sil','s1m2'],hi:['grn','sil','b46']}; // as fitted: toggle up, middle, down
-  const setOf=(p,ch)=>DIODES[ch==='lo'?p.dL:p.dH]||DIODES[SETS[ch][ch==='lo'?p.clipL:p.clipH]];
+  // The pedals share one board. r = R17 and R20, lo and hi = C5 and C9, which set each drive's gain and bass corner.
+  // sets = diodes as fitted: toggle up, middle, down.
+  const PEDALS={
+    henge:{r:4700, lo:470e-9,hi:100e-9,sets:{lo:['red','sil','s1m2'],         hi:['grn','sil','b46']}},
+    tomb: {r:2200, lo:1e-6,  hi:220e-9,sets:{lo:['redsil','silb46','b462'],   hi:['redb46','silb46','b46']}},
+    cairn:{r:10000,lo:220e-9,hi:47e-9, sets:{lo:['grn','red','sil2'],         hi:['blu','red','grnsil']}}};
+  const pedal=p=>PEDALS[p.pedal]||PEDALS.henge;
+  const setOf=(p,ch)=>DIODES[ch==='lo'?p.dL:p.dH]||DIODES[pedal(p).sets[ch][ch==='lo'?p.clipL:p.clipH]];
   const cutoffHz=x=>{                                   // VR1 divider with R7, loaded by R8, into C3
     const top=(1-x)*1e5, bot=x*1e5+4700, sum=top+bot;
     return bot/sum/(10700+top*bot/sum)/(TAU*4.7e-9)};
@@ -47,7 +55,8 @@ function makeCore(){
 
   const rail=v=>{const a=Math.abs(v);return a<2.85?v:Math.sign(v)*(2.85+.15*Math.tanh((a-2.85)/.15))};
   class Drive{                                          // one channel: op amp + diodes, then Tone
-    constructor(fs,cin,cfb){this.fs=fs;this.g=1/(2*fs*4700*cin);this.cfb=cfb;this.gc=cfb*fs;this.s=0;this.vf=0;this.t=0;this.dc=0}
+    constructor(fs,r,cin,cfb){this.fs=fs;this.voice(r,cin);this.cfb=cfb;this.gc=cfb*fs;this.s=0;this.vf=0;this.t=0;this.dc=0}
+    voice(r,cin){this.g=1/(2*this.fs*r*cin);this.gr=1/(r*(1+this.g))} // gr: R17 with the coupling capacitor behind it
     set(rf,d,tone,vol){const a=audio(vol);this.kd=1/(this.fs*1e-6*(1e5*(1-a)+1/(1/(1e5*a+1)+1/47000))); // C8 into the Volume pot and mixer
       const gc=(this.cfb+d.c)*this.fs;this.gc=gc;this.G=1/rf+gc;this.d=d;const g=Math.tan(Math.min(1.5,Math.PI*tone/this.fs));this.kt=g/(1+g)}
     solve(G,I){                                         // x*G + diode(x) = I, by Newton
@@ -60,7 +69,7 @@ function makeCore(){
         if(dx<1e-6&&dx>-1e-6)break}
       return x}
     run(v){
-      const gr=1/(4700*(1+this.g)),h=this.gc*this.vf;     // gr: R17 with the coupling capacitor behind it
+      const gr=this.gr,h=this.gc*this.vf;
       let x=this.solve(this.G,(v-this.s)*gr+h),o=v+x,vn=v;
       if(o>2.85||o<-2.85){                              // output at the rail: the inverting input is no longer held at v
         o=rail(o);x=this.solve(this.G+gr,(o-this.s)*gr+h);vn=o-x}
@@ -78,11 +87,11 @@ function makeCore(){
     constructor(fs){
       this.fs=fs;const f=fs*OS;this.f=f;
       this.u1=new Up(HB1);this.u2=new Up(HB2);this.d2=new Down(HB2);this.d1=new Down(HB1);
-      this.lo=new Drive(f,470e-9,100e-12);this.hi=new Drive(f,100e-9,47e-12);
+      const v=PEDALS.henge;this.lo=new Drive(f,v.r,v.lo,100e-12);this.hi=new Drive(f,v.r,v.hi,47e-12);
       this.s1=this.s2=this.hpx=0;this.kh=TAU*7/fs;
       this.cab=[rbj(fs,'hp',75,.8),rbj(fs,'pk',120,1,3),rbj(fs,'pk',420,.9,-4),rbj(fs,'pk',2600,1.1,4),rbj(fs,'lp',4600,.75),rbj(fs,'lp',5600,.9)];
       this.env=1;this.k=0;
-      this.p={volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55,lo:1,hi:1,clipL:1,clipH:1,cab:1,out:-6,mute:0,force:0};
+      this.p={pedal:'henge',volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55,lo:1,hi:1,clipL:1,clipH:1,cab:1,out:-6,mute:0,force:0};
       this.v={...this.p};this.sl=this.sh=1;this.by=0;this.cb=1;this.m=0;
       this.ks=1-Math.exp(-STEP/(.012*fs));this.kx=1-Math.exp(-1/(.003*fs));
       this.peakIn=0;this.peakOut=0;this.tick()}
@@ -95,6 +104,7 @@ function makeCore(){
       this.still=!far;
       this.g=Math.tan(Math.PI*cutoffHz(v.cut)/this.f);const q=damp(v.blend);this.q=q;this.a=1/(1+this.g*(this.g+q));
       this.gb=1/blendR(v.blend);
+      const u=pedal(p);this.lo.voice(u.r,u.lo);this.hi.voice(u.r,u.hi);
       this.lo.set(gainR(v.gainL),setOf(p,'lo'),toneHz(v.toneL,4.7e-9),v.volL);
       this.hi.set(gainR(v.gainH),setOf(p,'hi'),toneHz(v.toneH,1.5e-9),v.volH);
       this.vl=volume(v.volL);this.vh=volume(v.volH);this.mt=p.mute?0:dB(v.out)}
@@ -130,4 +140,4 @@ let y=raw;
     reset(){this.s1=this.s2=this.hpx=0;for(const d of[this.lo,this.hi])d.s=d.vf=d.t=d.dc=0;for(const f of this.cab)f.x=f.y=0;
       for(const o of[this.u1,this.u2,this.d2,this.d1]){o.p.z.fill(0);o.q.z.fill(0)};this.env=1}
     meters(){const m={i:this.peakIn,o:this.peakOut,g:this.env};this.peakIn=this.peakOut=0;return m}}
-  return{Core,Drive,SETS,DIODES,setOf,cutoffHz,blendR,damp,gainR,toneHz,volume}}
+  return{Core,Drive,PEDALS,DIODES,pedal,setOf,cutoffHz,blendR,damp,gainR,toneHz,volume}}
