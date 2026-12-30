@@ -1,0 +1,55 @@
+name: Checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+
+  # Merges a pull request once its tests pass. Drafts wait, and pull requests from forks are never merged here.
+  merge:
+    needs: test
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      MAIN: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Merge
+        run: |
+          # GitHub does not let this token merge changes to workflow files, so those are merged by hand.
+          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          if grep -q '^\.github/workflows/' <<<"$files"; then
+            echo "::notice::This pull request changes workflow files, so it needs to be merged by hand."
+            exit 0
+          fi
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
+          # A merge made with this token does not start other workflows, so start the deploy here.
+          gh workflow run deploy.yml --ref "$MAIN"
