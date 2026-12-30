@@ -1,4 +1,4 @@
-// Compares the app's audio core with an ngspice netlist traced from the schematic. needs ngspice. usage: node tools/spice-compare.js [gbw]
+// Compares the app's audio core with an ngspice netlist traced from the schematic. needs ngspice. usage: node tools/spice-compare.js [gbw] [diodes|variants]
 const fs=require('fs'),{execFile}=require('child_process'),os=require('os');
 const M=new Function(fs.readFileSync(__dirname+'/../src/dsp.js','utf8')+';return makeCore()')();
 const GBW=+(process.argv[2]||3e6),FS=48000,aud=x=>(Math.pow(32.1,x)-1)/31.1;
@@ -10,12 +10,14 @@ const cases=[['defaults',{},guitar(.12)],['both, hot, max gain',{gainL:1,gainH:1
  ['blend full, punch+smooth',{blend:1,clipL:0,clipH:2,volH:.85},guitar(.15)],['volumes full',{volL:1,volH:1},guitar(.12)],['very hot input, LEDs',{clipL:0,clipH:0,gainL:1,gainH:1,volL:1,volH:1},guitar(.6)],['cutoff min',{cut:0},guitar(.12)],['cutoff max',{cut:1},guitar(.12)],['gap',{blend:0},guitar(.12)],['gap, hot, low cutoff',{blend:0,cut:.3,gainL:.9,gainH:.9},guitar(.25)],['gap, high only',{blend:0,lo:0},guitar(.12)],['a tenth up from gap',{blend:.1},guitar(.12)]];
 {let sd=11;const R=()=>(sd=sd*16807%2147483647)/2147483647;for(let i=0;i<8;i++){const q={};for(const k of['volL','toneL','gainL','cut','blend','volH','toneH','gainH'])q[k]=+R().toFixed(2);q.clipL=R()*3|0;q.clipH=R()*3|0;const st=R()*3|0;q.lo=st===1?0:1;q.hi=st===2?0:1;const a=.03*10**(R()*1.1);cases.push(['random '+(i+1)+' '+(q.lo?'L':'-')+(q.hi?'H':'-')+' '+a.toFixed(2)+'V',q,guitar(a)])}}
 if(process.argv[3]==='diodes')cases.splice(0,99,...[['sil2','ge'],['red2','b54'],['blu','b41'],['none','ss14'],['mos','blu'],['ss14','none'],['s1m2','red2'],['ge','mos']].map(([a,b])=>[a+' + '+b,{dL:a,dH:b,gainL:.7,gainH:.7},guitar(.15)]));
-function net(p,sines){
+if(process.argv[3]==='variants')cases.splice(0,99,...['tomb','cairn'].flatMap(pedal=>[['defaults',{},.12],['quiet',{},.01],['clips up',{clipL:0,clipH:0,gainL:.7,gainH:.7},.15],['clips down',{clipL:2,clipH:2,gainL:.7,gainH:.7},.15],['max gain',{gainL:1,gainH:1,toneL:1,toneH:1},.2],['low only, gap',{hi:0,blend:0},.12],['high only, full',{lo:0,blend:1},.12]].map(([n,q,a])=>[pedal+' '+n,{pedal,...q},guitar(a)])));
+const FITTED={henge:{lo:['red','sil','s1m2'],hi:['grn','sil','bat'],r:4700,cl:'470n',ch:'100n'},tomb:{lo:['sil/red','bat/sil','bat2'],hi:['bat/red','bat/sil','bat'],r:2200,cl:'1u',ch:'220n'},cairn:{lo:['grn','red','sil2'],hi:['blu','red','sil/grn'],r:10000,cl:'220n',ch:'47n'}}; // a/b: a conducts as the output swings up
+function net(p,sines){const F=FITTED[p.pedal||'henge'];
   const D=(n,a,b,k,s=1)=>{const[i,v]=DI[k];return`D${n} ${a} ${b} m${k}\n`};
   const mods=Object.entries(DI).map(([k,[i,v]])=>`.model m${k} D(IS=${i} N=${v/.025852} BV=1000)`).join('\n');
   const top=(1-p.cut)*1e5+.01,bot=p.cut*1e5+.01;
-  const drive=(b,c,R1,C1,Cf,Ct,g,t,v,set)=>{let s=`XU${b} ${b} n${b} o${b} opa\nR17${b} n${b} c${b} 4.7k\nC5${b} c${b} 0 ${C1}\nC6${b} n${b} o${b} ${Cf}\nR18${b} n${b} o${b} ${47000+5e5*aud(g)}\n`;
-    if(set==='none'){}else if(set.endsWith('2')||set==='s1m'){const k=set.replace('2','');s+=`D1${b} n${b} m${b} m${k}\nD2${b} m${b} o${b} m${k}\nD3${b} o${b} n${b} m${k}\n`}else s+=`D1${b} n${b} o${b} m${set}\nD2${b} o${b} n${b} m${set}\n`;
+  const drive=(b,c,R1,C1,Cf,Ct,g,t,v,set)=>{let s=`XU${b} ${b} n${b} o${b} opa\nR17${b} n${b} c${b} ${F.r}\nC5${b} c${b} 0 ${C1}\nC6${b} n${b} o${b} ${Cf}\nR18${b} n${b} o${b} ${47000+5e5*aud(g)}\n`;
+    if(set==='none'){}else if(set.includes('/')){const[u,d]=set.split('/');s+=`D1${b} o${b} n${b} m${u}\nD2${b} n${b} o${b} m${d}\n`}else if(set.endsWith('2')||set==='s1m'){const k=set.replace('2','');s+=`D1${b} n${b} m${b} m${k}\nD2${b} m${b} o${b} m${k}\nD3${b} o${b} n${b} m${k}\n`}else s+=`D1${b} n${b} o${b} m${set}\nD2${b} o${b} n${b} m${set}\n`;
     const a=aud(v);return s+`R19${b} o${b} t${b} ${3300+1e5*aud(1-t)}\nC7${b} t${b} 0 ${Ct}\nXB${b} t${b} f${b} f${b} opa\nC8${b} f${b} g${b} 1u\nRV1${b} g${b} w${b} ${(1-a)*1e5+.01}\nRV2${b} w${b} 0 ${a*1e5+.01}\n`};
   return `* toanhenge
 .options temp=26.85 reltol=1e-5 abstol=1e-13 vntol=1e-8 method=gear
@@ -59,7 +61,7 @@ XU2A 0 ih hi opa
 R15 hi H 1.6k
 R16 lp L 1.6k
 RBL H L ${5e4*aud(1-p.blend)+1}
-`.replace(/ H\b/g,' bh').replace(/ L\b/g,' bl')+drive('bl',0,0,'470n',p.dL==='ss14'?'700p':'100p','4.7n',p.gainL,p.toneL,p.volL,p.dL||['red','sil','s1m'][p.clipL])+drive('bh',0,0,'100n',p.dH==='ss14'?'647p':'47p','1.5n',p.gainH,p.toneH,p.volH,p.dH||['grn','sil','bat'][p.clipH])+
+`.replace(/ H\b/g,' bh').replace(/ L\b/g,' bl')+drive('bl',0,0,F.cl,p.dL==='ss14'?'700p':'100p','4.7n',p.gainL,p.toneL,p.volL,p.dL||F.lo[p.clipL])+drive('bh',0,0,F.ch,p.dH==='ss14'?'647p':'47p','1.5n',p.gainH,p.toneH,p.volH,p.dH||F.hi[p.clipH])+
 `RL ${p.lo?'wbl':'bl'} mx 47k
 RH ${p.hi?'wbh':'bh'} mx 47k
 R27 mx out 47k
