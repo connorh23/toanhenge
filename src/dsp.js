@@ -1,4 +1,4 @@
-// Toanhenge v0.6 audio model, with its Toantomb and Toancairn variants. Component values come from the schematic; signals are in volts.
+// Toanhenge v0.6 audio model, with its Toantomb and Toancairn variants, and the Slope envelope filter. Component values come from the schematic; signals are in volts.
 // Plain function so that the same source runs in the AudioWorklet, in a ScriptProcessor fallback and in tests.
 function makeCore(){
   const TAU=2*Math.PI, OS=4, RAIL=3, STEP=16;
@@ -82,6 +82,75 @@ function makeCore(){
     return type==='lp'?new Biquad((1-c)/2,1-c,(1-c)/2,1+a,-2*c,1-a):type==='hp'?new Biquad((1+c)/2,-1-c,(1+c)/2,1+a,-2*c,1-a)
       :new Biquad(1+a*A,-2*c,1-a*A,1+a/A,-2*c,1-a/A)};
 
+  // The Slope, bass R1: a detector turns each note into a gate and an ADSR envelope, which sweeps a resonant low-pass or sets the volume.
+  // The detector and envelope run once per sample and the audio path at four times that. Voltages are relative to VREF, half the supply.
+  const VT2=.0517, VS=8.7, logPot=x=>(Math.pow(10,2*x)-1)/99; // twice the thermal voltage; the supply after D1; the design page's log track
+  const slopeR=x=>1e6*logPot(x)+1150;                   // ATTACK, DECAY or RELEASE, with its 1k and U6's on-resistance
+  const slopeCut=(e,start,sweep)=>{                     // envelope position 0 to 1, to Hz: the expression from the design page
+    const a=1/(1e4+1e3*sweep),w=start*1e3,b=1/(1e4+w*(13e3-w)/13e3); // R53 and R54, each with its pot
+    const I=VS/2/68e4*Math.exp((5.8*e/12*sweep*a+VS/2/13*start*b)/(a+b+1/4700)/(VT2/2)),q=I/7.447e-4,z=q*q; // Q8, Q9; R52 is the ceiling
+    return I/Math.sqrt(Math.sqrt(1+z*z))/2/VT2*470/47470/2.2e-9/TAU};
+  const slopeQ=x=>.68+2.5*x;                            // R43 and PEAK against R42
+  const slopeGate=x=>VS/2/84e3*(1e3+5e4*logPot(1-x));   // SENS: detector volts that open the gate
+  const slopeSustain=x=>x*VS*10/15.1/5.8, slopeJump=x=>x*100/122;
+  const slopeVca=e=>2e4*(5.8/12e3)*470/68470/VT2*e;     // R10, R34, R6 and R7: 2 dB at the top of the envelope
+  const slopeMix=(c,l)=>{const g=audio(l)*1e5/(1e5+25e3*c*(1-c));return[(1-c)*g,c*g]}; // CLEAN pans filtered to dry, then LEVEL loads it
+  const slopeGain=(f,p,fc,vca)=>{                       // whole pedal, input to output, with the envelope held where the cutoff is fc or the volume stage's gain is vca
+    if(!p.on)return 1;const[w,c]=slopeMix(p.clean,p.level);let re=vca,im=0;
+    if(p.mode){const d=1/slopeQ(p.peak),r=f/fc,a=1-r*r,b=r*d,k=.4*(2+d)/(a*a+b*b);re=k*a;im=-k*b}
+    return Math.hypot(w*re+c,w*im)};
+  class Slope{
+    constructor(fs){
+      this.fs=fs;this.f=fs*OS;const k=t=>1-Math.exp(-1/(t*fs));this.k=k;
+      this.u1=new Up(HB1);this.u2=new Up(HB2);this.d2=new Down(HB2);this.d1=new Down(HB1);
+      this.kh=TAU*3.3/fs;this.kt=k(1.88e-3);this.ka=k(.47e-3);this.kd=k(.047);this.ks=k(.099);this.kf=k(4.7e-3); // C3; C6 with R12 and RT2 at a gain of 3.5; C8 up, down; C9; C9 through D6
+      this.kg=k(.012);this.every=Math.round(fs*.008);
+      this.p={atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:.65,mode:1};
+      this.v={...this.p};this.log=[];this.rest();this.set({})}
+    rest(){this.hp=this.c6=this.det=this.slow=this.c10=this.c11=this.e=this.s1=this.s2=this.h=this.b=0;this.gate=this.onset=this.pulse=this.att=0;this.n=this.pi=this.po=this.trig=0}
+    set(p){const q=this.p;for(const k in q)if(k in p)q[k]=p[k];
+      this.th=slopeGate(q.sens);this.kr=slopeJump(q.retrig);
+      const up=22e3+1e5*(1-q.retrig),dn=1e5*q.retrig;this.hy=VS/2*up*dn/(up+dn)/4.7e6; // R23
+      const C=2.2e-6*this.fs,leg=(r,t)=>{const g=1/slopeR(r),h=1/470;return[[t,1-Math.exp(-g/C)],[t*g/(g+h),1-Math.exp(-(g+h)/C)]]}; // second entry: with Q3 emptying C13 through R29
+      this.legs=[leg(q.rel,0),leg(q.dec,slopeSustain(q.sus)),leg(q.atk,1.5)]} // attack heads for the supply and is cut off at two thirds of it
+    snap(){Object.assign(this.v,this.p)}
+    envelope(x){                                        // one input sample, in volts, to envelope position
+      this.c6+=(x-this.c6)*this.kt;const y=Math.abs(Math.max(-4.3,Math.min(2.9,x+2.5*(x-this.c6)))); // U2A, then U2B and U9 follow both halves
+      let d=this.det;if(y>d)d+=(y-d)*this.ka;d-=d*this.kd;this.det=d;
+      const gate=d>(this.gate?this.th/2:this.th)?1:0;   // U4A, with Q1 halving the threshold
+      this.slow+=(d+.043-this.slow)*this.ks;if(this.slow>d+.2)this.slow+=(d+.2-this.slow)*this.kf; // R22's offset; D6
+      const on=gate&&this.kr*d+(this.onset?this.hy:-this.hy)>this.slow?1:0; // U4B
+      // C10 and C11 pass the rising edges on as a pulse of a few milliseconds
+      const a=(gate?VS:0)-this.c10,b=(on?VS:0)-this.c11,q=1/(33e-9*this.fs),lead=a>b;
+      this.c10+=q*(a/22e4+(lead&&a>.6?(a-.6)/22e4:0));this.c11+=q*(b/2.2e6+(!lead&&b>.6?(b-.6)/22e4:0));
+      const pulse=Math.max(a,b)-.6>2.1?1:0;if(pulse&&!this.pulse)this.trig=1;
+      if(pulse)this.att=1;else if(this.e>=1)this.att=0; // U5
+      if(!gate)this.att=0;
+      const[t,k]=this.legs[gate?1+this.att:0][pulse];this.e=Math.min(1,this.e+(t-this.e)*k);
+      this.gate=gate;this.onset=on;this.pulse=pulse;return this.e}
+    circuit(x){                                         // one oversampled step, buffer output to LEVEL
+      const v=this.v,m=v.mode;let y=0;
+      if(m<1){const z=.006864/VT2*x;y=(1-m)*rail(this.gv*VT2/.006864*Math.tanh(z))} // U3A; C4's 36 kHz corner is left out
+      if(m>0){                                          // U7 and U8: state-variable filter. Each OTA flattens a little with level, as judged from the step before
+        const sat=u=>{const z=u*.0099/VT2,w=z*z;return 1-w/3+w*w*2/15},g1=this.g*sat(this.h),g2=this.g*sat(this.b),r=g2+this.r;
+        const h=rail((.4*(2+this.r)*x-this.s2-r*this.s1)/(1+g1*r)),b=rail(g1*h+this.s1),l=rail(g2*b+this.s2);
+        this.s1=2*b-this.s1;this.s2=2*l-this.s2;this.h=h;this.b=b;y+=m*l}
+      return this.wet*y+this.dry*x}                     // the clean signal is mixed in here, so both paths have the same delay
+    step(raw,on){                                       // on: 0 to 1, how far the foot switch connects the input
+      const p=this.p,v=this.v;for(const k of SLOPE_GLIDE)v[k]+=(p[k]-v[k])*this.kg;if(Math.abs(p.mode-v.mode)<1e-4)v.mode=p.mode;
+      const x=raw*on-this.hp;this.hp+=x*this.kh;
+      const e=this.envelope(x),fc=slopeCut(e,v.start,v.sweep);this.g=Math.tan(Math.PI*fc/this.f);this.r=1/slopeQ(v.peak);this.gv=slopeVca(e);[this.wet,this.dry]=slopeMix(v.clean,v.level);
+      this.u1.run(x);const x0=this.u1.a,x1=this.u1.b;
+      this.u2.run(x0);let a=this.circuit(this.u2.a),b=this.circuit(this.u2.b);const y0=this.d2.run(a,b);
+      this.u2.run(x1);a=this.circuit(this.u2.a);b=this.circuit(this.u2.b);
+      const y=raw+(this.d1.run(y0,this.d2.run(a,b))-raw)*on;
+      this.pi=Math.max(this.pi,Math.abs(raw));this.po=Math.max(this.po,Math.abs(y));
+      // For the displays: peak in, peak out, cutoff, volume-stage gain, gate (-1 in bypass) and whether a note started
+      if(++this.n>=this.every){if(this.log.length<6e3)this.log.push(this.pi,this.po,fc,this.gv,on>.5?this.gate:-1,this.trig);this.n=this.pi=this.po=this.trig=0}
+      return y}
+    take(){const l=this.log;this.log=[];return l}}
+  const SLOPE_GLIDE=['start','sweep','peak','clean','level','mode'];
+
   const KNOBS=['volL','toneL','gainL','cut','blend','volH','toneH','gainH','out'];
   class Core{
     constructor(fs){
@@ -90,13 +159,13 @@ function makeCore(){
       const v=PEDALS.henge;this.lo=new Drive(f,v.r,v.lo,100e-12);this.hi=new Drive(f,v.r,v.hi,47e-12);
       this.s1=this.s2=this.hpx=0;this.kh=TAU*7/fs;
       this.cab=[rbj(fs,'hp',75,.8),rbj(fs,'pk',120,1,3),rbj(fs,'pk',420,.9,-4),rbj(fs,'pk',2600,1.1,4),rbj(fs,'lp',4600,.75),rbj(fs,'lp',5600,.9)];
-      this.env=1;this.k=0;
-      this.p={pedal:'henge',volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55,lo:1,hi:1,clipL:1,clipH:1,cab:1,out:-6,mute:0,force:0};
+      this.env=1;this.k=0;this.slope=new Slope(fs);this.sm=0;this.fx=1;
+      this.p={pedal:'henge',volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55,lo:1,hi:1,clipL:1,clipH:1,cab:1,out:-6,mute:0,force:0,on:1};
       this.v={...this.p};this.sl=this.sh=1;this.by=0;this.cb=1;this.m=0;
       this.ks=1-Math.exp(-STEP/(.012*fs));this.kx=1-Math.exp(-1/(.003*fs));
       this.peakIn=0;this.peakOut=0;this.tick()}
-    set(p){Object.assign(this.p,p);this.still=false}
-    snap(){this.still=false;for(const k in this.p)this.v[k]=this.p[k];this.sl=+this.p.lo;this.sh=+this.p.hi;this.by=this.sl||this.sh||this.p.force?0:1;this.cb=+this.p.cab;this.m=this.p.mute?0:dB(this.p.out);this.tick()}
+    set(p){Object.assign(this.p,p);this.slope.set(p);this.still=false}
+    snap(){this.still=false;this.slope.snap();this.sm=this.p.pedal==='slope'?1:0;this.fx=+this.p.on;for(const k in this.p)this.v[k]=this.p[k];this.sl=+this.p.lo;this.sh=+this.p.hi;this.by=this.sl||this.sh||this.p.force?0:1;this.cb=+this.p.cab;this.m=this.p.mute?0:dB(this.p.out);this.tick()}
     tick(){                                             // glide the knobs, then rest once they have settled
       if(this.still)return;
       const p=this.p,v=this.v;let far=0;
@@ -116,28 +185,30 @@ function makeCore(){
       const L=(-l*B+h*gb)*gs*D,H=(h*A-l*gb)*gs*D;
       const dl=this.sl>1e-5?this.lo.run(L):0,dh=this.sh>1e-5?this.hi.run(H):0; // a drive that is switched out costs nothing
       return rail(-(this.sl*dl*this.vl+(1-this.sl)*L+this.sh*dh*this.vh+(1-this.sh)*H))}
-    process(inp,out,n){
-      const p=this.p,kx=this.kx,off=p.lo||p.hi||p.force?0:1;
+    process(inp,out,n,tap){                             // tap: also gets the pedal's own output, before the cabinet and Mute
+      const p=this.p,kx=this.kx,off=p.lo||p.hi||p.force?0:1,alt=p.pedal==='slope'?1:0;
       for(let i=0;i<n;i++){
         if(!(this.k++%STEP))this.tick();
         const raw=(inp?inp[i]||0:0)+(Math.random()-.5)*1e-12; // the trace of noise avoids slow denormals
         let a=Math.abs(raw);if(a>this.peakIn)this.peakIn=a;
         this.sl+=(p.lo-this.sl)*kx;this.sh+=(p.hi-this.sh)*kx;this.by+=(off-this.by)*kx;
         this.cb+=(p.cab-this.cb)*kx;this.m+=(this.mt-this.m)*kx;
-        this.hpx+=(raw-this.hpx)*this.kh;
-let y=raw;
-        if(!off||this.by<.99999){                       // in true bypass the circuit rests and the input goes straight out
+        this.hpx+=(raw-this.hpx)*this.kh;this.sm+=(alt-this.sm)*kx;this.fx+=(p.on-this.fx)*kx;
+        let y=raw;
+        if((!off||this.by<.99999)&&this.sm<.99999){ // in true bypass the circuit rests and the input goes straight out
           this.u1.run(raw-this.hpx);const x0=this.u1.a,x1=this.u1.b;
           this.u2.run(x0);let q0=this.circuit(this.u2.a),q1=this.circuit(this.u2.b);const y0=this.d2.run(q0,q1);
           this.u2.run(x1);q0=this.circuit(this.u2.a);q1=this.circuit(this.u2.b);const y1=this.d2.run(q0,q1);
           y=this.d1.run(y0,y1);y+=(raw-y)*this.by}
+        if(this.sm>1e-5)y+=(this.slope.step(raw,this.fx)-y)*this.sm; // the pedal in use; the other one rests
+        if(tap)tap[i]=y;
         let c=y;if(this.cb>1e-5)for(let f=0;f<6;f++)c=this.cab[f].run(c);
         y=(y+(c-y)*this.cb)*this.m;
         a=Math.abs(y);const need=a>.9?.9/a:1;           // safety limiter: protects ears and converters
         this.env=need<this.env?need:this.env+(1-this.env)*.0004;y*=this.env;
         if(!(y<=1&&y>=-1)){y=0;this.reset()}
         out[i]=y;a=Math.abs(y);if(a>this.peakOut)this.peakOut=a}}
-    reset(){this.s1=this.s2=this.hpx=0;for(const d of[this.lo,this.hi])d.s=d.vf=d.t=d.dc=0;for(const f of this.cab)f.x=f.y=0;
-      for(const o of[this.u1,this.u2,this.d2,this.d1]){o.p.z.fill(0);o.q.z.fill(0)};this.env=1}
-    meters(){const m={i:this.peakIn,o:this.peakOut,g:this.env};this.peakIn=this.peakOut=0;return m}}
-  return{Core,Drive,PEDALS,DIODES,pedal,setOf,cutoffHz,blendR,damp,gainR,toneHz,volume}}
+    reset(){this.s1=this.s2=this.hpx=0;this.slope.rest();for(const d of[this.lo,this.hi])d.s=d.vf=d.t=d.dc=0;for(const f of this.cab)f.x=f.y=0;
+      for(const o of[this.u1,this.u2,this.d2,this.d1,this.slope.u1,this.slope.u2,this.slope.d2,this.slope.d1]){o.p.z.fill(0);o.q.z.fill(0)};this.env=1}
+    meters(){const m={i:this.peakIn,o:this.peakOut,g:this.env,s:this.slope.take()};this.peakIn=this.peakOut=0;return m}}
+  return{Core,Drive,Slope,slopeCut,slopeR,slopeQ,slopeGate,slopeSustain,slopeJump,slopeVca,slopeMix,slopeGain,PEDALS,DIODES,pedal,setOf,cutoffHz,blendR,damp,gainR,toneHz,volume}}

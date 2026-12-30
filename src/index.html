@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Play the Toanhenge</title>
-<meta name="claude:search" content="A playable virtual guitar pedal: the Toanhenge crossover dual drive. Plug a guitar into the computer, load an audio file or use the demo riff, or record short clips and loop them, then turn the knobs, flip the clip toggles and press the Low and High foot switches to hear a circuit model in real time. Black stompbox with a standing stone drawing on an amber ground. Also known as a pedal simulator, overdrive plugin or amp-sim style web app.">
-<meta name="description" content="Play the Toanhenge, a crossover dual drive guitar pedal, in your browser with a guitar, a recording or the demo riff.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<meta name="claude:search" content="A playable virtual guitar pedal: the Toanhenge crossover dual drive. Plug a guitar into the computer, load an audio file or use the demo riff, or record short clips and loop them, then turn the knobs, flip the clip toggles and press the Low and High foot switches to hear a circuit model in real time. Also has the Slope, an envelope filter that sweeps or swells on every note. Black stompbox with a standing stone drawing on an amber ground. Also known as a pedal simulator, overdrive plugin or amp-sim style web app.">
+<meta name="description" content="Play the Toanhenge, a crossover dual drive guitar pedal, and the Slope envelope filter in your browser with a guitar, a recording or the demo riff.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Archivo:wdth,wght@100..125,600..800&display=swap">
 <style>
 :root{color-scheme:light dark;--field:light-dark(#f4a522,#6d3b08);--bg:light-dark(#fff,#171512);--ink:light-dark(#17130d,#f6f1ea);--mut:light-dark(#5d5548,#b9afa1);--line:light-dark(#d6cfc4,#454037);--soft:light-dark(#f3efe8,#25221d);--lo:light-dark(#a85c00,#ffae3d);--hi:light-dark(#0f629f,#62c0ff);--act:light-dark(#0f629f,#2f8fd3);--bad:light-dark(#b3261e,#ff8d80);--od:light-dark(#d3222a,#ff5a50)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,8 +15,12 @@ h2{font-size:25px;margin-bottom:12px}
 p{margin:0}.sm{font-size:14px;color:var(--mut);line-height:1.4}
 main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-areas:"pedal play" "pedal lv" "pedal vis";grid-template-rows:auto auto 1fr;min-height:100vh}
 .stage{grid-area:pedal;background:var(--field)}
-.hold{position:sticky;top:0;height:100vh;max-height:980px;min-height:560px;display:flex;flex-direction:column}.seg.pick{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 14px 0;flex:none}.pick label{align-content:center;line-height:1.1}.pick span{font-size:13px;font-weight:500}
-main[data-pedal=cairn]{--field:light-dark(#8fb2c2,#24414f)}
+.hold{position:sticky;top:0;height:100vh;max-height:980px;min-height:560px;display:flex;flex-direction:column}.seg.pick{grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 14px 0;flex:none}.pick label{align-content:center;line-height:1.1}.pick span{font-size:13px;font-weight:500}@media(max-width:420px){.pick label{font-size:14px;padding:4px 0}}
+main[data-pedal=cairn]{--field:light-dark(#8fb2c2,#24414f)}main[data-pedal=slope]{--field:light-dark(#ffcb05,#5e4a00)}
+main[data-pedal=slope] .dr,main:not([data-pedal=slope]) .sl{display:none!important}
+main[data-pedal=slope] #pedal text{font-family:Archivo,Arial,sans-serif}main[data-pedal=slope] #pedal :focus-visible .ring{stroke-width:.9}main[data-pedal=slope] #pedal #tip text{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--mut)}.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}.key .ln{height:4px;vertical-align:3px}
+#sv{height:300px;margin-top:8px}#svr{min-height:2.8em;margin-top:6px}.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin:0;font-variant-numeric:tabular-nums}.kv dt{font-size:13px;color:var(--mut)}.kv dd{margin:0;font-weight:600;font-size:14px;line-height:1.25}
 #pedal .ink{fill:var(--p-ink)}#pedal .acc{fill:var(--p-acc)}#pedal .bg{fill:var(--p-box)}#pedal .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}#pedal .ink.ln{stroke:var(--p-ink)}#pedal .acc.ln{stroke:var(--p-acc)}#pedal .bg.ln{stroke:var(--p-box)}
 .stage svg{display:block;width:100%;flex:1 1 0;min-height:0;padding:14px 12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .play,.lv,.vis{padding:24px clamp(16px,3.2vw,48px) 0;max-width:760px;width:100%}.play{grid-area:play}.lv{grid-area:lv;display:grid;gap:24px;align-content:start}.vis{grid-area:vis;display:grid;gap:24px;align-content:start;padding-bottom:24px}
@@ -50,7 +54,7 @@ canvas{display:block;width:100%;height:210px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px 8px 7px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:400}thead th,td{font-weight:600}.l{color:var(--lo)}.h{color:var(--hi)}
 .k{cursor:ns-resize;touch-action:none}.t,.fs{cursor:pointer}.k,.t,.fs{outline:none}.ring{fill:none;stroke:none}.k:focus-visible .ring,.t:focus-visible .ring,.fs:focus-visible .ring{stroke:var(--p-ring);stroke-width:6}.fs .cap{transition:transform .06s}.fs.dn .cap{transform:scale(.93)}
 .glow{opacity:0}.lit .glow{opacity:.32}
-@media(max-width:820px){#cats{width:100%;gap:2px;flex-wrap:nowrap}#cats button{flex:1;padding:4px}.cabs{flex-wrap:wrap}.cabs p{order:3;flex:1 0 100%!important}.cabs button{margin-left:auto}#ed .side{flex-wrap:wrap}#cname{flex:1 0 100%!important}#clen{flex:1}main{display:block}.hold{position:static;height:auto;max-height:none;min-height:0}.stage svg{flex:none;height:auto;aspect-ratio:700/1300;max-height:none;min-height:0;max-width:440px;margin:auto}.play{padding-bottom:22px}.vis{padding-top:32px}}
+@media(max-width:820px){#cats{width:100%;gap:2px;flex-wrap:nowrap}#cats button{flex:1;padding:4px}.cabs{flex-wrap:wrap}.cabs p{order:3;flex:1 0 100%!important}.cabs button{margin-left:auto}#ed .side{flex-wrap:wrap}#cname{flex:1 0 100%!important}#clen{flex:1}main{display:block}.hold{position:static;height:auto;max-height:none;min-height:0}.stage svg{flex:none;height:auto;aspect-ratio:700/1300;max-height:none;min-height:0;max-width:440px;margin:auto}main[data-pedal=slope] .stage svg{aspect-ratio:157/136;max-width:620px}.play{padding-bottom:22px}.vis{padding-top:32px}}
 /* Desktop: everything on one screen. The two graphs take whatever height is left. */
 @media(min-width:1080px) and (min-height:560px){
 body{font-size:15px;line-height:1.35}main{height:100dvh;min-height:0;grid-template-columns:min(40vw,54dvh) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pedal play vis" "pedal lv vis"}
@@ -61,7 +65,7 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 .seg{padding:3px}.seg label{min-height:calc(var(--c) - 4px)}.src{margin:0 0 var(--g)}.box{padding:var(--b) calc(var(--b) + 2px)}.side{margin:6px 0}.pair{gap:10px}.pair label,.f{font-size:13px}#s-live .pair{grid-template-columns:repeat(3,minmax(0,1fr))}.pair select{margin-top:2px}
 #msg.bad{font-size:14px;line-height:1.25}.row{gap:8px 10px}main input[type=range]{height:26px;display:block}.lvl .top.o{margin-top:7px}.lvl .side.cabs{margin-top:7px}.meter{height:12px}.chk{min-height:var(--c);line-height:1.1;gap:8px}.chk input{width:19px;height:19px}
 #clips{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#clips button{padding:2px 5px;font-size:13px;min-height:30px}#wv{height:clamp(44px,9dvh,110px)}.lp{margin-top:4px}.lp label{line-height:1.2;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 6px;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-#odw{padding:8px 12px 10px;display:flex;flex-direction:column;flex:0 0 auto}#odw:has(#odb:not([hidden])){flex:1.5 1 0;min-height:0}#odb:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}#odw canvas,.fed canvas{flex:1 1 0;height:0;min-height:60px;margin-top:4px}.fed{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.fed .sm{margin-top:3px}
+#odw{padding:8px 12px 10px;display:flex;flex-direction:column;flex:0 0 auto}#odw:has(#odb:not([hidden])){flex:1.5 1 0;min-height:0}#odb:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}#odw canvas,#svw canvas,.fed canvas{flex:1 1 0;height:0;min-height:60px;margin-top:4px}#svw{flex:1.7 1 0;min-height:0;display:flex;flex-direction:column}#svw .st2 span{display:none}#svr{min-height:1.3em;margin-top:3px}.kv{gap:3px 10px}.kv dt{font-size:12px;line-height:1.2}.kv dd{font-size:13px;line-height:1.2}.fed{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.fed .sm{margin-top:3px}
 .st2{margin-top:0}.st2 div{font-size:13px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline}.st2 b{font-size:22px;grid-row:1;grid-column:2}.st2 span{grid-column:1/3}#odr{min-height:2.6em;margin-top:4px}
 .pre{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pre button{padding:3px 8px;line-height:1.15;font-size:13.5px}.cath{margin-bottom:5px}main #cats{gap:3px;flex-wrap:nowrap}main #cats button{min-height:28px;padding:2px 9px;font-size:14px}.pre .ds{display:none}.pre button{gap:5px}.dots{gap:3px}.dots i{width:8px;height:8px}
 .lv{grid-template-rows:auto minmax(0,1fr)}.try{display:flex;flex-direction:column;min-height:0}.pre{overflow-y:auto;padding:3px;margin:-3px;align-content:start}main .pre.all{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}main .pre.all button{min-height:32px;padding:2px 7px;font-size:12.5px;line-height:1.1}main .pre.all .ds{display:none}
@@ -69,8 +73,8 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 .sits h2,.try h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}table{display:grid;grid-template-columns:auto 1fr;grid-template-rows:repeat(3,auto);column-gap:10px;font-size:13px;line-height:1.2}thead,tbody,thead tr,tbody tr{display:grid;grid-row:1/4;grid-template-rows:subgrid}tbody{grid-template-columns:auto auto auto auto auto auto auto;justify-content:space-between;column-gap:10px}th,td{padding:3px 0;border:0}tbody th{color:var(--mut)}td[colspan]{grid-row:2/4}td,thead th{align-self:center}
 }
 @media(min-width:1080px) and (min-height:740px){main{--b:13px;--p:20px;--q:26px;--g:16px;--c:42px}h2{font-size:22px;margin-bottom:8px}.sm,.st2 div,table,.pair label,.f{font-size:14px}.try h2{position:static;clip-path:none;width:auto;height:auto}.meter{height:16px}main input[type=range]{height:32px}.st2 b{font-size:27px}#clips button{min-height:36px}th,td{padding:5px 0}}
-@media(min-width:1080px) and (min-height:860px){.pick span{display:block}.pre{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pre button{padding:7px 12px}.pre .ds{display:block;font-size:13px}}
-@media(min-width:1080px) and (max-width:1239px) and (min-height:560px){main{--q:12px;--p:9px;grid-template-columns:min(40vw,50dvh) minmax(0,1fr) minmax(0,1fr)}main button,main select,#cname{padding:4px 8px;font-size:14px}main{--g:8px}main .go{padding:4px 14px}#msg.bad{font-size:12.5px;line-height:1.15;flex-basis:120px}.side{margin:4px 0}table{font-size:12.5px}tbody,table{column-gap:7px}}
+@media(min-width:1080px) and (min-height:860px){.pick span{display:block}#svw .st2 span{display:block}.kv{gap:7px 12px}.kv dt{font-size:13px}.kv dd{font-size:14px}.pre{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pre button{padding:7px 12px}.pre .ds{display:block;font-size:13px}}
+@media(min-width:1080px) and (max-width:1239px) and (min-height:560px){main{--q:12px;--p:9px}.pick{gap:2px!important}.pick label{font-size:12.5px!important;padding:4px 0!important}main{grid-template-columns:min(40vw,50dvh) minmax(0,1fr) minmax(0,1fr)}main button,main select,#cname{padding:4px 8px;font-size:14px}main{--g:8px}main .go{padding:4px 14px}#msg.bad{font-size:12.5px;line-height:1.15;flex-basis:120px}.side{margin:4px 0}table{font-size:12.5px}tbody,table{column-gap:7px}}
 @media(min-width:1080px) and (max-width:1239px) and (min-height:560px) and (max-height:639px){main{--c:32px;--b:7px;--g:6px}#wv{height:38px}main #cats button{min-height:25px}#clips button{min-height:28px}.lvl .top.o,.lvl .side.cabs{margin-top:4px}.cabs p{font-size:12px}}
 @media(min-width:1500px) and (min-height:900px){body{font-size:17px}main{--b:18px;--p:28px;--q:36px;--g:24px;--c:46px}h2{font-size:26px}.sm,.st2 div,.pair label,.f,.pre .ds{font-size:15px}table{font-size:15.5px}main button,main select,#cname{font-size:16px}#msg.bad{font-size:16px}}
 @media(min-width:1080px) and (min-height:740px) and (pointer:coarse){main{--c:46px}#clips button{min-height:44px}}
@@ -88,7 +92,7 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div id="ed"><div class="side"><input type="text" id="cname" maxlength="40" aria-label="Clip name"><span class="sm" id="clen"></span><button id="tidy">Trim silence</button><button id="cdel">Delete</button></div><canvas id="wv" role="img" aria-label="Waveform of the selected clip with its loop points"></canvas><div class="pair lp"><label>Loop start <output id="o-ls"></output><input type="range" id="ls" min="0" max="1" step="0.001"></label><label>Loop end <output id="o-le"></output><input type="range" id="le" min="0" max="1" step="0.001"></label></div></div></div>
 <div class="row"><button class="go" id="go">Start</button><button class="rec" id="rec" aria-pressed="false"><i></i><span>Record</span></button><p class="sm" id="hp">Use headphones: speakers can feed back.</p><p id="msg" role="status"></p></div>
 </div></div>
-<div class="stage"><div class="hold"><fieldset class="seg pick" aria-label="Pedal"><label title="Balanced, from tight to thick"><input type="radio" name="pedal" id="pd-henge" checked>Toanhenge<span>The original</span></label><label title="Heavier and grittier, rough from the first touch"><input type="radio" name="pedal" id="pd-tomb">Toantomb<span>Heavier</span></label><label title="Cleaner and more delicate, opens up when you dig in"><input type="radio" name="pedal" id="pd-cairn">Toancairn<span>Cleaner</span></label></fieldset><svg id="pedal" viewBox="-20 -56 700 1296" role="group" aria-label="Toanhenge pedal"></svg></div></div>
+<div class="stage"><div class="hold"><fieldset class="seg pick" aria-label="Pedal"><label title="Balanced, from tight to thick"><input type="radio" name="pedal" id="pd-henge" checked>Toanhenge<span>The original</span></label><label title="Heavier and grittier, rough from the first touch"><input type="radio" name="pedal" id="pd-tomb">Toantomb<span>Heavier</span></label><label title="Cleaner and more delicate, opens up when you dig in"><input type="radio" name="pedal" id="pd-cairn">Toancairn<span>Cleaner</span></label><label title="A filter or volume envelope on every note"><input type="radio" name="pedal" id="pd-slope">Slope<span>Envelope</span></label></fieldset><svg id="pedal" viewBox="-20 -56 700 1296" role="group" aria-label="Toanhenge pedal"></svg></div></div>
 <div class="lv">
 <div class="lvl">
 <div class="top"><label for="trim">Input level</label><span class="sm" id="hint" role="status"></span><output id="o-trim"></output></div>
@@ -101,24 +105,30 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div class="try"><div class="cath"><h2>Settings to try</h2><div id="cats" role="group" aria-label="Kinds of setting"></div></div><div class="pre" id="pre"></div></div>
 </div>
 <div class="vis">
-<div id="odw"><div class="odh"><h2>Overdrive by frequency</h2><button id="odt" aria-expanded="true" aria-controls="odb">Hide</button></div><div id="odb">
+<div id="svw" class="sl"><h2>What it does to each note</h2><div class="key"><span><i style="background:var(--mut)"></i>Going in</span><span><i style="background:var(--hi)"></i>Coming out</span><span><i class="ln" style="background:var(--lo)"></i><span id="svk"></span></span></div>
+<div class="st2"><div>Gate<b id="sg"></b><span id="sg2"></span></div><div class="l"><span id="sct" style="display:inline;grid-column:auto;color:var(--mut)"></span><b id="sc"></b><span id="sc2"></span></div></div>
+<canvas id="sv" role="img" aria-label="The last five seconds: signal in, gate, envelope and signal out"></canvas><p class="sm" id="svr"></p></div>
+<div class="fed sl"><h2>What it does to the frequencies</h2><canvas id="sr" role="img" aria-label="The pedal's response from 30 Hz to 16 kHz, over the spectrum going in and coming out"></canvas><p class="sm" id="srr"></p></div>
+<div class="sl"><h2 class="vh">Where the controls sit</h2><dl class="kv" id="stab"></dl></div>
+<div id="odw" class="dr"><div class="odh"><h2>Overdrive by frequency</h2><button id="odt" aria-expanded="true" aria-controls="odb">Hide</button></div><div id="odb">
 <div class="st2"><div class="l">Low drive<b id="ol"></b><span id="ol2"></span></div><div class="h">High drive<b id="oh"></b><span id="oh2"></span></div></div>
 <canvas id="ov" role="img" aria-label="Gain into the clipping diodes and overdrive at 24 frequencies"></canvas><p class="sm" id="odr"></p></div></div>
-<div class="dio" role="group" aria-label="Diodes"><h2>Diodes</h2><button id="d-lo" aria-haspopup="dialog"><span class="l"></span><b></b></button><button id="d-hi" aria-haspopup="dialog"><span class="h"></span><b></b></button></div>
-<div class="fed"><h2>What each drive is fed</h2><canvas id="cv" role="img" aria-label="Low and High band curves against a 0 dB line, over the live output spectrum"></canvas><p class="sm">Lines: level reaching each drive. Fill: sound coming out.</p></div>
-<div class="sits"><h2>Where the controls sit</h2><table><thead><tr><th></th><th class="l">Low</th><th class="h">High</th></tr></thead><tbody id="tab"></tbody></table></div>
+<div class="dio dr" role="group" aria-label="Diodes"><h2>Diodes</h2><button id="d-lo" aria-haspopup="dialog"><span class="l"></span><b></b></button><button id="d-hi" aria-haspopup="dialog"><span class="h"></span><b></b></button></div>
+<div class="fed dr"><h2>What each drive is fed</h2><canvas id="cv" role="img" aria-label="Low and High band curves against a 0 dB line, over the live output spectrum"></canvas><p class="sm">Lines: level reaching each drive. Fill: sound coming out.</p></div>
+<div class="sits dr"><h2>Where the controls sit</h2><table><thead><tr><th></th><th class="l">Low</th><th class="h">High</th></tr></thead><tbody id="tab"></tbody></table></div>
 </div>
 <div id="dm" popover role="dialog" aria-labelledby="dmh"></div>
 <div id="about" popover role="dialog" aria-labelledby="abh"><div class="odh"><h2 id="abh">How to play it</h2><button popovertarget="about" popovertargetaction="hide">Close</button></div>
 <p>Plug in and press Start. The pedal wakes in bypass, so press a foot switch, then drag the knobs and tap the toggles.</p>
-<p>Pick a pedal above the drawing. The Toantomb is heavier and the Toancairn is cleaner. Each one keeps its own knob settings, so you can switch between them while you play.</p>
-<p>Double-click a knob to reset it. With a knob selected, use the arrow keys, or hold Shift while dragging for fine moves. Keys 1 and 2 press the foot switches, R records, and M mutes.</p>
+<p>Pick a pedal above the drawing. The Toantomb is heavier and the Toancairn is cleaner. The Slope is a different kind of pedal: every note you play triggers an envelope that sweeps a filter, or shapes the volume. Each one keeps its own knob settings, so you can switch between them while you play.</p>
+<p>Double-click a knob to reset it. With a knob selected, use the arrow keys, or hold Shift while dragging for fine moves. Keys 1 and 2 press the foot switches (on the Slope, the foot switch and Mode), R records, and M mutes.</p>
 <p>The dots on each setting show which drives it turns on, Low then High.</p>
 <p>Diodes swaps the parts behind each Clip position. The settings to try were made with the fitted diodes, so swapped ones will sound louder or quieter.</p>
 <p>Turned fully down, Blend opens a gap in the mids around Cutoff. At Split the two bands meet, and at Full both drives get the whole guitar.</p>
 <p>Press a clip to loop it, and press it again to stop. Drag the ends of its waveform to set the loop points.</p>
 <p>Set the input level so hard strums land between the two marks on the input bar.</p>
-<p class="sm">This models the v0.6 schematic: the same crossover, op amp stages, diode sets, tone and volume networks. The Toantomb and Toancairn use that schematic with their own gain parts and diodes. No physical unit has been built, so nobody has compared it with one. In simulation tests it matches a SPICE version of that schematic. Hiss and part tolerances are left out, and the diode and pot curves are typical ones.</p></div>
+<p class="sm">This models the v0.6 schematic: the same crossover, op amp stages, diode sets, tone and volume networks. The Toantomb and Toancairn use that schematic with their own gain parts and diodes. No physical unit has been built, so nobody has compared it with one. In simulation tests it matches a SPICE version of that schematic. Hiss and part tolerances are left out, and the diode and pot curves are typical ones.</p>
+<p class="sm">The Slope follows its bass R1 schematic, with near-ideal op amps and switches and its RANGE trimmer at the design’s setting. It was drawn for bass, and it hasn’t been checked against SPICE or a built unit.</p></div>
 </main>
 <script>
 /*@include dsp.js*/
@@ -132,7 +142,10 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 </script>
 <script>{
 const $=i=>document.getElementById(i),M=makeCore(),KEY='toanhenge-v05';
-const KN=[['volL','Low volume',120,165,50],['toneL','Low tone',120,330,50],['gainL','Low gain',120,495,50],['cut','Cutoff',330,252,85],['blend','Blend',330,545,50],['volH','High volume',540,165,50],['toneH','High tone',540,330,50],['gainH','High gain',540,495,50]];
+const KND=[['volL','Low volume',120,165,50],['toneL','Low tone',120,330,50],['gainL','Low gain',120,495,50],['cut','Cutoff',330,252,85],['blend','Blend',330,545,50],['volH','High volume',540,165,50],['toneH','High tone',540,330,50],['gainH','High gain',540,495,50]];
+// The Slope, in millimetres from the design page: three kinds of knob by colour
+const KNS=[['atk','Attack',18.5,38,8],['dec','Decay',45.5,38,8],['sus','Sustain',72.5,38,8],['rel','Release',99.5,38,8],['level','Level',126.5,38,8],['sens','Sens',16,66,6.4],['retrig','Retrig',38.6,66,6.4],['start','Start',61.2,66,6.4],['sweep','Sweep',83.8,66,6.4],['peak','Peak',106.4,66,6.4],['clean','Clean',129,66,6.4]];
+let KN=KND;const isS=()=>S.pedal==='slope';
 // Diodes from the design overview: full name, short name, three to five words on the sound
 const DN={sil:['1N4148W pair','1N4148W','Firm, even, familiar overdrive'],same:['1N914 or BAV99','1N914','Sounds just like 1N4148W'],sil2:['1N4148W, two against one','1N4148W 2+1','Thicker, a little louder'],
  b462:['BAT46W, two against one','BAT46W 2+1','Squashed and fuzzy'],redsil:['Red LED against 1N4148W','red + 4148','Loud, with a lopsided bite'],silb46:['1N4148W against BAT46W','4148 + BAT46','Rough on a light touch'],redb46:['Red LED against BAT46W','red + BAT46','Raspy, breaks up on every note'],grnsil:['Green LED against 1N4148W','green + 4148','Sweet on hard notes'],
@@ -150,15 +163,16 @@ const PD={
  cairn:{name:'Toancairn',CL:{clipL:['Still','Default','Moss'],clipH:['Dew','Default','Mist']},DEF:{volL:.6,toneL:.55,gainL:.3,cut:.55,blend:.45,volH:.62,toneH:.68,gainH:.35},
   look:{ink:'#1d3646',acc:'#175a78',box:'#d0d0ce',edge:'#f3f3f2',tick:[4.4,3.1],led:['#fff3c4','#8fe3ff'],skirt:[[0,'#f7f8f8'],[.65,'#a9b0b5']],cap:[[0,'#fff'],[.5,'#d6dadd'],[1,'#b4bbc0']],rim:'#868e94',mark:'#1d3646',shade:.28,ring:'#0f629f',tip:['#1d3646','#fff']}}};
 for(const k in PD)Object.assign(PD[k].DEF,{lo:1,hi:1,clipL:1,clipH:1});
+PD.slope={name:'Slope',CL:{},DEF:{atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:1,mode:1,on:1},look:{ink:'#f2efe8',acc:'#ffcb05',box:'#262522',ring:'#62c0ff',tip:['#fff','#17130d']}};
 // Alternatives named in the design overview for the Toanhenge's fitted diodes; the variants have none listed
 const REC={lo:[['red','grn','blu','mos','none'],['sil','same','s1m','b46'],['s1m2','sil2','red2','s1m']],hi:[['grn','red','blu'],['sil','same','s1m','b46'],['b46','ge','b41','b54','ss14']]};
-const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,src:'live',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
+const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,...PD.slope.DEF,src:'live',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
 const PRESETS=makePresets(M);for(const k in PD)for(const c of PRESETS[k])for(const p of c[1])p[2]={...PD[k].DEF,...p[2]};
 let CL,DEF,FIT,PRE; // of the pedal in use
-const fit=id=>{const s=M.PEDALS[id].sets;return{lo:[...s.lo],hi:[...s.hi]}};
-const own=id=>{S.pedal=id;({CL,DEF}=PD[id]);FIT=M.PEDALS[id].sets;PRE=PRESETS[id]};
+const fit=id=>{const s=M.PEDALS[id]?.sets||{lo:[],hi:[]};return{lo:[...s.lo],hi:[...s.hi]}};
+const own=id=>{S.pedal=id;({CL,DEF}=PD[id]);FIT=M.PEDALS[id]?.sets;PRE=PRESETS[id];KN=isS()?KNS:KND};
 // Knobs, switches and diodes for a pedal, with anything missing or unusable put back to the printed setting
-const sane=(d,id)=>{const o={},D=PD[id].DEF,f=fit(id);for(const k in D){const v=d?.[k];o[k]=typeof v!=='number'||!isFinite(v)?D[k]:k==='clipL'||k==='clipH'?([0,1,2].includes(v)?v:1):Math.min(1,Math.max(0,v))}
+const sane=(d,id)=>{const o={},D=PD[id].DEF,f=fit(id);for(const k in D){const v=d?.[k];o[k]=typeof v!=='number'||!isFinite(v)?D[k]:k==='clipL'||k==='clipH'?([0,1,2].includes(v)?v:1):k==='mode'||k==='on'?+(v>.5):Math.min(1,Math.max(0,v))}
   for(const c in f)f[c]=f[c].map((q,i)=>Object.hasOwn(DN,d?.dio?.[c]?.[i])?d.dio[c][i]:q);o.dio=f;return o};
 const load=d=>{if(!d||typeof d!=='object')return;if(d.v!==6&&typeof d.blend==='number')d={...d,v:6,blend:Math.max(1/3,d.blend)}; // before v0.6, Split was the bottom of the knob
   for(const k in S){if(k==='trim'){for(const t in S.trim)if(isFinite(d.trim?.[t]))S.trim[t]=+d.trim[t]}else if(d[k]!==null&&typeof d[k]===typeof S[k])S[k]=d[k]}
@@ -170,7 +184,10 @@ let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localSto
 /* Values as the player reads them */
 const hz=f=>f>=9950?(f/1000).toFixed(0)+' kHz':f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f/10)*10+' Hz';
 const db=v=>v<=0?'Off':(20*Math.log10(v)).toFixed(0).replace('-','−')+' dB';
-const show=k=>{const x=S[k];
+const secs=v=>v<.1?Math.round(v*1e3)+' ms':v<1?Math.round(v*100)*10+' ms':v.toFixed(1)+' s',cutAt=e=>M.slopeCut(e,S.start,S.sweep);
+const showS={atk:x=>secs(Math.max(.007,M.slopeR(x)*2.2e-6*1.1)),dec:x=>secs(M.slopeR(x)*2.2e-6*2.3),rel:x=>secs(M.slopeR(x)*2.2e-6*2.3),sus:x=>Math.round(M.slopeSustain(x)*100)+'%',sens:x=>{const v=M.slopeGate(x)/3.5*1e3;return(v<10?v.toFixed(1):Math.round(v))+' mV'},
+  retrig:x=>M.slopeJump(x)<.33?'Off':(1/M.slopeJump(x)).toFixed(1)+'× jump',start:()=>hz(cutAt(0)),sweep:()=>'To '+hz(cutAt(1)),peak:x=>'Q '+M.slopeQ(x).toFixed(1),clean:x=>Math.round(x*100)+'%',level:x=>db(M.slopeMix(0,x)[0])};
+const show=k=>{const x=S[k];if(isS())return showS[k](x);
   if(k==='cut')return hz(M.cutoffHz(x));
   if(k==='blend')return Math.abs(x-1/3)<.012?'Split':x>.995?'Full':x<1/3?'Gap '+(20*Math.log10(2/M.damp(x))).toFixed(0).replace('-','−')+' dB':Math.round((x-1/3)*150)+'% Full';
   if(k[0]==='g')return '+'+(20*Math.log10(1+M.gainR(x)/M.PEDALS[S.pedal].r)).toFixed(0)+' dB';
@@ -178,29 +195,44 @@ const show=k=>{const x=S[k];
   return db(M.volume(x))};
 
 /* Pedal */
-let L; // finish of the pedal in use
+const ALL=5;let L; // finish of the pedal in use
 const knob=([k,n,x,y,r])=>`<g class="k" id="k-${k}" data-k="${k}" transform="translate(${x} ${y})" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"><circle cx="5" cy="10" r="${r+3}" opacity="${L.shade}"/><circle r="${r+8}" class="ring"/><circle r="${r}" fill="url(#skirt)" stroke="${L.rim}" stroke-width="2"/><circle r="${r*.78}" fill="url(#cap)"/><rect class="mk" x="-4" y="${4-r}" width="8" height="${r*.62}" rx="4" fill="${L.mark}"/><circle r="${r+10}" fill="transparent"/></g>`;
 const tog=(k,x,n)=>`<g class="t" id="k-${k}" data-t="${k}" transform="translate(${x} 671)" role="slider" tabindex="0" aria-label="${n}" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="3"><path d="M0-34L29-17V17L0 34L-29 17V-17Z" fill="#c9ced2" stroke="#7d868d" stroke-width="2"/><circle r="19" fill="#5d666d"/><path class="bat" stroke="#111" stroke-width="25" stroke-linecap="round"/><path class="bat" stroke="#f3f5f6" stroke-width="19" stroke-linecap="round"/><rect class="ring" x="-42" y="-44" width="84" height="88" rx="10"/><rect x="-62" y="-68" width="124" height="136" fill="transparent"/></g>`;
 const foot=(k,x,c,n)=>`<g id="led-${k}"><circle class="glow" cx="${x}" cy="886" r="48" fill="${c}"/><circle class="bulb" cx="${x}" cy="886" r="26" data-c="${c}" stroke="#060708" stroke-width="4"/><circle cx="${x-6}" cy="878" r="8" fill="#fff" opacity=".75"/></g><g class="fs" id="k-${k}" data-f="${k}" transform="translate(${x} 1046)" role="switch" tabindex="0" aria-label="${n} foot switch"><circle r="73" fill="#aab1b6"/><circle r="70" fill="none" stroke="#e8ebed" stroke-width="3"/><path d="M0-62L53-31V31L0 62L-53 31V-31Z" fill="#cfd4d7" stroke="#6f787f" stroke-width="2.5"/><g class="cap"><circle r="46" fill="#7d868d"/><circle r="41" fill="url(#dome)"/></g><circle class="ring" r="82"/><circle r="84" fill="transparent"/></g>`;
 const stops=a=>a.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
+// The Slope's faceplate, from its design page
+const knobS=([k,n,x,y,r])=>{const big=r>7,c=k==='level'||!big&&!['start','sweep','peak'].includes(k)?['#f2efe8','#fff']:big?['#ffcb05','#ffd945']:['#c8102e','#e0233f'];let t='';
+  for(let j=0;j<=10;j++){const a=(-150+30*j)*Math.PI/180,s=Math.sin(a),q=-Math.cos(a),i=big?9.4:7.7,o=big?10.7:8.8;t+=`M${(s*i).toFixed(2)} ${(q*i).toFixed(2)}L${(s*o).toFixed(2)} ${(q*o).toFixed(2)}`}
+  return`<g class="k" id="k-${k}" data-k="${k}" transform="translate(${x} ${y})" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"><circle r="${big?12:9.6}" fill="#262522"/><path d="${t}" stroke="#f2efe8" stroke-width=".45"/><ellipse cx=".9" cy="1.2" rx="${r+.4}" ry="${r+.4}" fill="#0008"/><circle class="ring" r="${r+.9}"/><circle r="${r}" fill="${c[0]}"/><circle r="${r*.77}" fill="${c[1]}"/><path class="mk" d="M0 ${.2-r}V-2" stroke="${c[0]==='#c8102e'?'#fff':'#161513'}" stroke-width="1.5"/><text y="${big?15:12.9}" font-size="4.1" font-weight="700" fill="#f2efe8" text-anchor="middle">${n.toUpperCase()}</text></g>`};
+const faceS=()=>`<defs><linearGradient id="bx" x2="1" y2="1"><stop stop-color="#34322f"/><stop offset="1" stop-color="#1c1b19"/></linearGradient><linearGradient id="mt" x2="1" y2="1"><stop stop-color="#f4f4f2"/><stop offset="1" stop-color="#8d8d8a"/></linearGradient></defs>
+<path d="M3 124H148V6l4 4V126H8Z" opacity=".3"/><g fill="url(#mt)"><rect x="22" y="-7" width="13" height="8" rx="1"/><rect x="110" y="-7" width="13" height="8" rx="1"/><rect x="66" y="-6" width="13" height="7" rx="1"/></g>
+<rect width="145" height="121" rx="5" fill="url(#bx)"/><rect x=".9" y=".9" width="143.2" height="119.2" rx="4.2" fill="none" stroke="#ffffff22" stroke-width=".5"/>${KNS.map(knobS).join('')}
+<g font-size="3.5" font-weight="600" fill="#f2efe8" text-anchor="middle"><text x="28.5" y="8.5">OUT</text><text x="72.5" y="8.5">9-12V DC</text><text x="116.5" y="8.5">IN</text></g>
+<text x="8" y="108.5" font-size="11.5" font-weight="800" fill="#ffcb05" style="font-stretch:125%">SLOPE</text><text x="8.4" y="114" font-size="4" fill="#f2efe8">Bass envelope filter</text>
+<g class="fs" id="k-on" data-f="on" transform="translate(72.5 105)" role="switch" tabindex="0" aria-label="Foot switch"><circle r="8.6" fill="#555"/><path d="M0-9.2l8 4.6v9.2l-8 4.6l-8-4.6v-9.2Z" fill="url(#mt)"/><g class="cap"><circle r="5.6" fill="#d9d9d6" stroke="#777" stroke-width=".4"/></g><circle class="ring" r="10.4"/><circle r="13" fill="transparent"/></g>
+<g stroke="#999" stroke-width=".7"><circle id="led-on" cx="58" cy="88" r="2"/><circle id="led-gate" cx="87" cy="88" r="2" fill="#4a452f"/></g><g font-size="3.9" fill="#f2efe8" font-weight="600"><text x="54" y="89.3" text-anchor="end">ON</text><text x="91" y="89.3">GATE</text></g>
+<g class="t" id="k-mode" data-t="mode" transform="translate(107 105)" role="switch" tabindex="0" aria-label="Mode, filter"><rect class="ring" x="-6" y="-8" width="37" height="16" rx="2"/><rect x="-7" y="-9" width="39" height="19" fill="transparent"/><circle r="4" fill="url(#mt)"/><circle r="2.6" fill="#333"/><path class="bat" stroke="#e9e9e6" stroke-width="2.6" stroke-linecap="round"/><g font-size="3.9" font-weight="600"><text id="m-0" x="7" y="-2.4">VOLUME</text><text id="m-1" x="7" y="5.4">FILTER</text></g></g>
+<g id="tip" visibility="hidden" pointer-events="none" aria-hidden="true"><rect x="-88" y="-34" width="176" height="60" rx="10" fill="${L.tip[0]}"/><text text-anchor="middle" y="9" font-weight="700" font-size="38" fill="${L.tip[1]}"></text></g>`;
 function face(){
-  const p=PD[S.pedal],e=$('pedal'),A=ART;L=p.look;e.setAttribute('aria-label',p.name+' pedal');for(const k of['ink','acc','box','ring'])e.style.setProperty('--p-'+k,L[k]);document.querySelector('main').dataset.pedal=S.pedal;$('pd-'+S.pedal).checked=true;
+  const p=PD[S.pedal],e=$('pedal'),A=ART;L=p.look;e.setAttribute('viewBox',isS()?'-3 -9 157 136':'-20 -56 700 1296');e.setAttribute('aria-label',p.name+' pedal');for(const k of['ink','acc','box','ring'])e.style.setProperty('--p-'+k,L[k]);document.querySelector('main').dataset.pedal=S.pedal;$('pd-'+S.pedal).checked=true;if(isS()){e.innerHTML=faceS();return}
   e.innerHTML=`<defs><linearGradient id="skirt" x2="1" y2="1">${stops(L.skirt)}</linearGradient><linearGradient id="cap" x2="1" y2="1">${stops(L.cap)}</linearGradient><radialGradient id="dome" cx=".36" cy=".3" r=".75"><stop stop-color="#fff"/><stop offset=".35" stop-color="#d9dde0"/><stop offset="1" stop-color="#7e878e"/></radialGradient><linearGradient id="metal"><stop stop-color="#8d959b"/><stop offset=".4" stop-color="#e4e7e9"/><stop offset="1" stop-color="#7d858b"/></linearGradient></defs>
 <rect x="100" y="-48" width="110" height="60" rx="6" fill="url(#metal)"/><rect x="278" y="-48" width="104" height="60" rx="6" fill="#1b1d20"/><rect x="450" y="-48" width="110" height="60" rx="6" fill="url(#metal)"/>
 <rect x="8" y="14" width="660" height="1220" rx="50" opacity=".28"/><rect width="660" height="1220" rx="50" fill="${L.box}"/><rect x="2" y="2" width="656" height="1216" rx="48" fill="none" stroke="${L.edge}" stroke-width="3"/><path class="ink ln" stroke-width="${L.tick[0]}" d="${A.marks}"/><path class="ink ln" stroke-width="${L.tick[1]}" d="${A.fine}"/>${A[S.pedal]}<path class="ink" d="${A.text}"/>${KN.map(knob).join('')}${tog('clipL',120,'Low clip')}${tog('clipH',540,'High clip')}${foot('lo',140,L.led[0],'Low')}${foot('hi',520,L.led[1],'High')}
 <g id="tip" visibility="hidden" pointer-events="none" aria-hidden="true"><rect x="-88" y="-34" width="176" height="60" rx="10" fill="${L.tip[0]}"/><text text-anchor="middle" y="9" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="38" fill="${L.tip[1]}"></text></g>`}
 face();
 // Each pedal keeps its own knobs, clips and diodes. The foot switches carry over, so you can compare pedals while you play.
-function choose(id){if(id===S.pedal)return;const m={};for(const k in DEF)m[k]=S[k];S.mem[S.pedal]={...m,dio:S.dio};const{lo,hi}=S;own(id);Object.assign(S,sane(S.mem[id],id),{lo,hi});drag=null;if(dmAt)$('dm').hidePopover();face();pre();change()}
+function choose(id){if(id===S.pedal)return;const m={};for(const k in DEF)m[k]=S[k];S.mem[S.pedal]={...m,dio:S.dio};const{lo,hi}=S,was=S.pedal;own(id);if(was==='slope'||isS()){S.cat=isS()?ALL:1;hist.length=0}Object.assign(S,sane(S.mem[id],id),{lo,hi});drag=null;if(dmAt)$('dm').hidePopover();face();pre();change()}
 for(const id in PD)$('pd-'+id).onchange=()=>choose(id);
-const tip=k=>{const t=$('tip');if(!k){t.setAttribute('visibility','hidden');return}const q=KN.find(a=>a[0]===k),x=Math.max(90,Math.min(570,q[2]));t.setAttribute('transform',`translate(${x} ${q[3]-q[4]-36})`);t.querySelector('text').textContent=show(k);t.setAttribute('visibility','visible')};
+const tip=k=>{const t=$('tip');if(!k){t.setAttribute('visibility','hidden');return}const q=KN.find(a=>a[0]===k),x=Math.max(90,Math.min(570,q[2]));t.setAttribute('transform',isS()?`translate(${Math.max(18,Math.min(127,q[2]))} ${q[3]-q[4]-8}) scale(.2)`:`translate(${x} ${q[3]-q[4]-36})`);t.querySelector('text').textContent=show(k);t.setAttribute('visibility','visible')};
 const TAB=[['Volume','volL','volH'],['Tone','toneL','toneH'],['Gain','gainL','gainH'],['Clip','clipL','clipH'],['Drive','lo','hi']];
 $('tab').innerHTML=TAB.map(r=>`<tr><th scope="row">${r[0]}</th><td id="v-${r[1]}"></td><td id="v-${r[2]}"></td></tr>`).join('')+['cut','blend'].map(k=>`<tr><th scope="row">${k==='cut'?'Cutoff':'Blend'}</th><td colspan="2" id="v-${k}"></td></tr>`).join('');
+$('stab').innerHTML=[['mode','Mode'],['start','Rests at'],['sweep','Opens'],['peak','Resonance'],['atk','Attack'],['dec','Decay'],['sus','Sustain'],['rel','Release'],['sens','Gate opens at'],['retrig','New note needs'],['clean','Clean'],['level','Level']].map(([k,n])=>`<div><dt>${n}</dt><dd id="v-${k}"></dd></div>`).join('');
 function draw(){
-  preOn();odStats();  for(const [k] of KN){const e=$('k-'+k),s=show(k);e.querySelector('.mk').setAttribute('transform',`rotate(${-150+300*S[k]})`);e.setAttribute('aria-valuenow',Math.round(S[k]*100));e.setAttribute('aria-valuetext',s);$('v-'+k).textContent=s}
+  preOn();odStats();for(const [k] of KN){const e=$('k-'+k),s=show(k);e.querySelector('.mk').setAttribute('transform',`rotate(${-150+300*S[k]})`);e.setAttribute('aria-valuenow',Math.round(S[k]*100));e.setAttribute('aria-valuetext',s);$('v-'+k).textContent=s}
+  if(isS())drawS();else{
   for(const k in CL){const e=$('k-'+k),y=[-28,1,28][S[k]];for(const b of e.querySelectorAll('.bat'))b.setAttribute('d',`M0 0L0 ${y}`);e.setAttribute('aria-valuenow',3-S[k]);e.setAttribute('aria-valuetext',CL[k][S[k]]);$('v-'+k).textContent=CL[k][S[k]]+', '+DN[dio(k==='clipL'?'lo':'hi')][1]}
   dioDraw();
-  for(const k of['lo','hi']){const on=!!S[k],l=$('led-'+k),b=l.querySelector('.bulb');l.setAttribute('class',on?'lit':'');b.setAttribute('fill',on?b.dataset.c:'#2b2f33');$('k-'+k).setAttribute('aria-checked',on);$('v-'+k).textContent=on?'On':S.lo||S.hi?'Clean':'True bypass'}
+  for(const k of['lo','hi']){const on=!!S[k],l=$('led-'+k),b=l.querySelector('.bulb');l.setAttribute('class',on?'lit':'');b.setAttribute('fill',on?b.dataset.c:'#2b2f33');$('k-'+k).setAttribute('aria-checked',on);$('v-'+k).textContent=on?'On':S.lo||S.hi?'Clean':'True bypass'}}
   $('trim').value=S.trim[S.src];$('cab').checked=!!S.cab;$('chan').value=S.chan;$('buf').value=S.buf;
   const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' dB';$('o-trim').textContent=sg(S.trim[S.src]);
   $('mute').setAttribute('aria-pressed',mute);$('mute').textContent=mute?'Unmute':'Mute';
@@ -208,13 +240,17 @@ function draw(){
   $('rec').classList.toggle('on',!!rec);$('rec').setAttribute('aria-pressed',!!rec);if(!rec)$('rec').lastChild.textContent='Record';
   $('go').textContent=running?'Stop':'Start';$('go').classList.toggle('on',running);if(listed!==(running?cur?.clip:0)){listed=running?cur?.clip:0;list()}}
 let listed=0;
+function drawS(){
+  const f=S.mode;$('k-mode').querySelector('.bat').setAttribute('d',f?'M0 0V6':'M0 0V-6');$('k-mode').setAttribute('aria-checked',!!f);for(const i of[0,1])$('m-'+i).setAttribute('fill',i===f?'#ffcb05':'#a09c94');
+  $('led-on').setAttribute('fill',S.on?'#ff2a2a':'#3a1414');$('k-on').setAttribute('aria-checked',!!S.on);$('v-mode').textContent=f?'Filter':'Volume';if(!f)for(const k of['start','sweep','peak'])$('v-'+k).textContent='Filter only';
+  $('svk').textContent=f?'Filter cutoff':'Volume';dirty=1}
 const change=()=>{draw();push();save()};
 const setK=(k,v)=>{S[k]=Math.min(1,Math.max(0,v));change()};
 let drag=null;const P=$('pedal');
 P.addEventListener('pointerdown',e=>{
   const k=e.target.closest('.k'),t=e.target.closest('.t'),f=e.target.closest('.fs');
   if(k){drag={k:k.dataset.k,y:e.clientY,x:e.clientX};k.setPointerCapture(e.pointerId);k.focus({focusVisible:false});tip(drag.k);e.preventDefault()}
-  else if(t){const r=t.getBoundingClientRect(),q=(e.clientY-r.top)/r.height;S[t.dataset.t]=q<.36?0:q>.64?2:1;change()}
+  else if(t){const r=t.getBoundingClientRect(),q=(e.clientY-r.top)/r.height;if(t.dataset.t==='mode')S.mode^=1;else S[t.dataset.t]=q<.36?0:q>.64?2:1;change()}
   else if(f){f.classList.add('dn');S[f.dataset.f]^=1;change()}});
 P.addEventListener('pointermove',e=>{if(!drag)return;const d=(drag.y-e.clientY)+(e.clientX-drag.x);drag.y=e.clientY;drag.x=e.clientX;setK(drag.k,S[drag.k]+d/(e.shiftKey?1200:220));tip(drag.k)});
 const drop=()=>{if(drag){drag=null;tip()}for(const f of P.querySelectorAll('.dn'))f.classList.remove('dn')};for(const n of['pointerup','pointercancel'])addEventListener(n,drop);
@@ -223,12 +259,13 @@ let tipT;P.addEventListener('wheel',e=>{const k=e.target.closest('.k');if(!k||do
 P.addEventListener('keydown',e=>{const k=e.target.closest('.k'),t=e.target.closest('.t'),f=e.target.closest('.fs');
   const u={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];
   if(k&&(u||e.key==='Home'||e.key==='End')){setK(k.dataset.k,u?S[k.dataset.k]+u*.01:e.key==='End'?1:0);e.preventDefault()}
+  else if(t?.dataset.t==='mode'){if(u||e.key===' '||e.key==='Enter'){if(!e.repeat){S.mode=u?+(u<0):S.mode^1;change()}e.preventDefault()}}
   else if(t&&u){S[t.dataset.t]=Math.max(0,Math.min(2,S[t.dataset.t]-Math.sign(u)));change();e.preventDefault()}
   else if(f&&(e.key===' '||e.key==='Enter')){if(!e.repeat){S[f.dataset.f]^=1;change()}e.preventDefault()}});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/SELECT/.test(e.target.tagName)||e.target.type==='text')return;
-  if(e.key==='1'||e.key==='2'){S[e.key==='1'?'lo':'hi']^=1;change()}else if(e.key==='m'||e.key==='M'){mute=!mute;change()}else if(e.key==='r'||e.key==='R')$('rec').click()});
+  if(isS()&&(e.key==='1'||e.key==='2')){S[e.key==='1'?'on':'mode']^=1;change()}else if(e.key==='1'||e.key==='2'){S[e.key==='1'?'lo':'hi']^=1;change()}else if(e.key==='m'||e.key==='M'){mute=!mute;change()}else if(e.key==='r'||e.key==='R')$('rec').click()});
 
-const ALL=5,shown=()=>S.cat===ALL?PRE.flatMap(c=>c[1]):PRE[S.cat][1];
+const cat=()=>S.cat<PRE.length?S.cat:ALL,shown=()=>cat()===ALL?PRE.flatMap(c=>c[1]):PRE[cat()][1];
 const dio=c=>S.dio[c][S[c==='lo'?'clipL':'clipH']],posn=c=>c==='lo'?'clipL':'clipH',side=c=>c==='lo'?'Low':'High';let dmAt='';
 function dioDraw(){for(const c of['lo','hi']){const b=$('d-'+c);b.children[0].textContent=side(c)+', '+CL[posn(c)][S[posn(c)]];b.children[1].textContent=b.title=DN[dio(c)][0]}if(dmAt)dioMenu()}
 function dioMenu(){
@@ -240,15 +277,15 @@ for(const c of['lo','hi'])$('d-'+c).onclick=()=>{const m=$('dm');dmAt=c;dioMenu(
   m.style.left=Math.max(8,Math.min(innerWidth-w-8,a.right-w))+'px';m.style.top=Math.max(8,Math.min(innerHeight-h-8,a.bottom+6))+'px'};
 $('dm').addEventListener('toggle',e=>{if(e.newState==='closed')dmAt=''});
 $('dm').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset){$('dm').hidePopover();return}S.dio[dmAt][S[posn(dmAt)]]=b.dataset.d;change()};
-const pre=()=>{$('cats').replaceChildren(...[ALL,0,1,2,3,4].map(i=>{const b=document.createElement('button');b.textContent=i===ALL?'All':PRE[i][0];b.setAttribute('aria-pressed',i===S.cat);b.onclick=()=>{S.cat=i;pre();save();$('cats').querySelector('[aria-pressed=true]').focus()};return b}));
-  const on=v=>v?'on':'off';$('pre').classList.toggle('all',S.cat===ALL);$('pre').scrollTop=0;
-  $('pre').innerHTML=shown().map(([n,t,p],i)=>`<button data-i="${i}" title="${t}. Low ${on(p.lo)}, High ${on(p.hi)}."><span class="nm"><b>${n}</b><span class="ds">${t}</span></span><span class="dots" role="img" aria-label="Low ${on(p.lo)}, High ${on(p.hi)}"><i class="lo ${on(p.lo)}"></i><i class="hi ${on(p.hi)}"></i></span></button>`).join('');preOn()};
+const pre=()=>{$('cats').replaceChildren(...[ALL,...PRE.keys()].map(i=>{const b=document.createElement('button');b.textContent=i===ALL?'All':PRE[i][0];b.setAttribute('aria-pressed',i===cat());b.onclick=()=>{S.cat=i;pre();save();$('cats').querySelector('[aria-pressed=true]').focus()};return b}));
+  const on=v=>v?'on':'off';$('pre').classList.toggle('all',cat()===ALL&&!isS());$('pre').scrollTop=0;
+  $('pre').innerHTML=shown().map(([n,t,p],i)=>`<button data-i="${i}" title="${t}.${isS()?'':` Low ${on(p.lo)}, High ${on(p.hi)}.`}"><span class="nm"><b>${n}</b><span class="ds">${t}</span></span>${isS()?'':`<span class="dots" role="img" aria-label="Low ${on(p.lo)}, High ${on(p.hi)}"><i class="lo ${on(p.lo)}"></i><i class="hi ${on(p.hi)}"></i></span>`}</button>`).join('');preOn()};
 const preOn=()=>shown().forEach((p,i)=>$('pre').children[i]?.setAttribute('aria-pressed',Object.keys(DEF).every(k=>Math.abs(S[k]-p[2][k])<1e-6)));
 $('pre').onclick=e=>{const b=e.target.closest('button');if(b){Object.assign(S,shown()[b.dataset.i][2]);change()}};
 
 /* Audio */
-let rec=null,clips=[],ctx,node,trim,ana,inA,core,running=false,mute=false,cur=null,fileBuf=null,fileName='',riffBuf=null,job=0,cal=null;
-const params=()=>{const o={};for(const k in DEF)o[k]=S[k];return{...o,pedal:S.pedal,dL:dio('lo'),dH:dio('hi'),out:0,cab:S.cab,mute:mute?1:0}};
+let rec=null,clips=[],ctx,node,trim,ana,inA,inF,tapF,core,running=false,mute=false,cur=null,fileBuf=null,fileName='',riffBuf=null,job=0,cal=null;
+const params=()=>{const o={};for(const k in DEF)o[k]=S[k];if(isS())return{...o,pedal:'slope',out:0,cab:S.cab,mute:mute?1:0};return{...o,pedal:S.pedal,dL:dio('lo'),dH:dio('hi'),out:0,cab:S.cab,mute:mute?1:0}};
 function push(){if(!node)return;core?core.set(params()):node.port.postMessage(params());trim.gain.setTargetAtTime(10**(S.trim[S.src]/20),ctx.currentTime,.01)}
 async function engine(){
   if(ctx)return ctx.resume();
@@ -259,21 +296,23 @@ async function engine(){
   const src=`const C=(${makeCore})().Core;registerProcessor('toanhenge',class extends AudioWorkletProcessor{constructor(o){super();this.c=new C(sampleRate);this.c.set(o.processorOptions);this.c.snap();this.n=0;this.pr=null;this.port.onmessage=e=>{if(e.data.probe)this.pr={k:0,left:e.data.probe,b:new Float32Array(Math.round(sampleRate*.45))};else this.c.set(e.data)}}
     probe(x,y){const p=this.pr,L=sampleRate/1000;for(let i=0;i<y.length;i++){const k=p.k++;y[i]=k<L?.5*Math.sin(2*Math.PI*3*k/L)*Math.sin(Math.PI*k/L):0;p.b[k]=x?x[i]:0;
       if(p.k===p.b.length){this.port.postMessage({heard:p.b.slice(),last:p.left===1});p.k=0;if(!--p.left){this.pr=null;y.fill(0,i+1);return}}}}
-    process(i,o){const y=o[0][0];if(this.pr){this.probe(i[0][0],y);return true}this.c.process(i[0][0],y,y.length);if((this.n+=y.length)>1500){this.n=0;this.port.postMessage(this.c.meters())}return true}});
+    process(i,o){const y=o[0][0];if(this.pr){this.probe(i[0][0],y);return true}this.c.process(i[0][0],y,y.length,o[1]?.[0]);if((this.n+=y.length)>1500){this.n=0;this.port.postMessage(this.c.meters())}return true}});
   registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(512);this.k=0;this.on=true;this.port.onmessage=()=>this.on=false}
     process(i){const x=i[0][0],n=x?x.length:128;for(let j=0;j<n;j++){if(!this.k)this.f=currentFrame+j;this.b[this.k++]=x?x[j]:0;if(this.k===512){this.port.postMessage({f:this.f,b:this.b.slice()});this.k=0}}return this.on}})`;
   try{const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
     try{await ctx.audioWorklet.addModule(u)}catch{await ctx.audioWorklet.addModule('data:text/javascript,'+encodeURIComponent(src))} // a page opened from disk needs the second form
     URL.revokeObjectURL(u);
-    node=new AudioWorkletNode(ctx,'toanhenge',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],processorOptions:params()});node.port.onmessage=e=>e.data.heard?heard(e.data):meter(e.data)}
+    node=new AudioWorkletNode(ctx,'toanhenge',{numberOfInputs:1,numberOfOutputs:2,outputChannelCount:[1,1],processorOptions:params()});node.port.onmessage=e=>e.data.heard?heard(e.data):meter(e.data)}
   catch(err){console.warn('AudioWorklet unavailable, using the slower path',err);
     core=new M.Core(ctx.sampleRate);core.set(params());core.snap();const n=low?256:1024;node=ctx.createScriptProcessor(n,1,1);
     node.onaudioprocess=e=>{core.process(e.inputBuffer.getChannelData(0),e.outputBuffer.getChannelData(0),n);meter(core.meters())}}
   trim.connect(node).connect(ctx.destination);
-  node.connect(ana);inA=ctx.createAnalyser();inA.fftSize=8192;trim.connect(inA); // displays only listen in on side branches, so they add no delay
+  node.connect(ana);inA=ctx.createAnalyser();inA.fftSize=8192;trim.connect(inA);
+  const twin=()=>{const a=ctx.createAnalyser();a.fftSize=4096;a.smoothingTimeConstant=.6;return a};inF=twin();trim.connect(inF);tapF=twin();core?node.connect(tapF):node.connect(tapF,1); // the Slope's before and after, without the cabinet
+  // displays only listen in on side branches, so they add no delay
   await ctx.resume()}
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').classList.toggle('bad',!!bad)};
-function halt(t,bad){if(rec)finish(false);job++;cur?.stop();cur=null;running=false;cal=null;probing=null;$('probe').disabled=false;if(ctx)ctx.suspend();$('mi').style.transform=$('mo').style.transform='scaleX(0)';draw();if(t!==undefined)say(t,bad)}
+function halt(t,bad){if(rec)finish(false);job++;cur?.stop();cur=null;running=false;cal=null;probing=null;$('probe').disabled=false;if(ctx)ctx.suspend();$('mi').style.transform=$('mo').style.transform='scaleX(0)';hist.length=0;draw();if(t!==undefined)say(t,bad)}
 function loop(buf){const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trim);s.start();return{stop(){try{s.stop()}catch{}s.disconnect()}}}
 async function live(my){
   if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotSupportedError'};
@@ -327,7 +366,7 @@ $('probe').onclick=()=>{if(!running||S.src!=='live'){note('Press Start with Live
 setInterval(()=>{if(!running||!ctx)return;const q=ctx.playbackStats||ctx.playoutStats,n=q?.underrunEvents??q?.fallbackFramesEvents;if(n===undefined)return;
   drops||={t:performance.now()};if(performance.now()-drops.t<3000){drops.n=n;return}
   if(n-drops.n>=3&&S.buf==='low'&&!probing){note(`The sound has dropped out ${n-drops.n} times. If you hear crackles, set Buffer to Steadier.`);drops.n=n}},1000);
-$('buf').onchange=e=>{S.buf=e.target.value;save();const was=running;if(was)halt();const old=ctx;ctx=node=core=trim=ana=inA=bins=undefined;old?.close();if(was)start()};
+$('buf').onchange=e=>{S.buf=e.target.value;save();const was=running;if(was)halt();const old=ctx;ctx=node=core=trim=ana=inA=inF=tapF=bins=undefined;old?.close();if(was)start()};
 
 /* Clips: the dry input is copied from a side branch before the pedal, so a loop runs through the pedal afresh */
 const MAXS=60,MAXC=12,clipNow=()=>clips.find(c=>c.id===S.clip)||clips[0];let recWant=false;
@@ -429,9 +468,10 @@ $('trim').oninput=e=>{S.trim[S.src]=+e.target.value;change();clipTrim()};
 $('cab').onchange=e=>{S.cab=+e.target.checked;change()};$('mute').onclick=()=>{mute=!mute;change()};
 $('auto').onclick=()=>{if(!running){say('Press Start first, then set the level.',true);return}cal={end:performance.now()+4000,max:0,g:trim.gain.value};$('hint').textContent='Listening. Strum as hard as you would on stage…'};
 let hot=0;const bar=v=>Math.max(0,Math.min(1,(20*Math.log10(v+1e-9)+48)/48)); // -48 to 0 dB
-let pi=0,po=0,limT=0,limOn=false;const CABT='',LIM='Limiter working. Turn the Volume knobs down.';
+let pi=0,po=0,limT=0,limOn=false;const CABT='',LIM='Limiter working. Turn the pedal down.';
 function meter(m){
-  if(!running)return;pi=Math.max(m.i,pi*.86);po=Math.max(m.o,po*.86);$('mi').style.transform=`scaleX(${bar(pi)})`;$('mo').style.transform=`scaleX(${bar(po)})`;
+  if(!running)return;if(m.s?.length&&isS()){for(let i=0;i<m.s.length;i+=6)hist.push(m.s.slice(i,i+6));if(hist.length>SPAN)hist.splice(0,hist.length-SPAN)}
+  pi=Math.max(m.i,pi*.86);po=Math.max(m.o,po*.86);$('mi').style.transform=`scaleX(${bar(pi)})`;$('mo').style.transform=`scaleX(${bar(po)})`;
   if(!cal){const lim=m.g<.85;if(lim)limT=performance.now();const on=limT&&performance.now()-limT<1500;if(on!==limOn){limOn=on;$('lim').textContent=on?LIM:CABT}}
   if(cal){cal.max=Math.max(cal.max,m.i/trim.gain.value);if(performance.now()>cal.end){const q=cal.max;cal=null;
       if(q<.0005)$('hint').textContent='Nothing heard. Check the cable, device and channel.';
@@ -445,12 +485,13 @@ try{const u=URL.createObjectURL(new Blob([`const R=(${makeMeter})((${makeCore})(
   worker.onmessage=e=>{odBusy=0;if(running){od=e.data;odStats()}};worker.onerror=e=>{console.warn('Overdrive meter worker failed',e.message);worker=null}}catch(e){worker=null}
 let odBuf;function odTick(){
   if(!running){if(od.lo||od.hi){od={lo:null,hi:null};odStats()}return}
-  if(!worker||!S.win||document.hidden||(odBusy&&performance.now()-odAt<2000))return;
+  if(isS()||!worker||!S.win||document.hidden||(odBusy&&performance.now()-odAt<2000))return;
   odBuf||=new Float32Array(inA.fftSize);inA.getFloatTimeDomainData(odBuf);odBusy=1;odAt=performance.now();
   worker.postMessage({x:odBuf.slice(-MT.LEN),fs:ctx.sampleRate,p:params()})}
 setInterval(odTick,100);
 const dbs=v=>(v<-.5?'−':'+')+Math.abs(v).toFixed(0)+' dB';
 function odStats(){
+  if(isS())return;
   for(const [k,a,b]of[['lo','ol','ol2'],['hi','oh','oh2']]){const on=S[k],g=20*Math.log10(1+M.gainR(S[k==='lo'?'gainL':'gainH'])/M.PEDALS[S.pedal].r),c=od[k]?.all;
     $(a).textContent=on?dbs(g)+' gain':'Off';
     $(b).textContent=!on?(S.lo||S.hi?'This band passes clean':'True bypass'):!running?'Press Start to see clipping':c>.7?`Overdriven by ${c.toFixed(0)} dB`:'Clean, below clipping'}}
@@ -476,6 +517,51 @@ function odPaint(){
   c.beginPath();line.forEach((v,i)=>{const x=L+(i+.5)*cw;i?c.lineTo(x,Y(v)):c.moveTo(x,Y(v))});c.lineJoin='round';c.strokeStyle=pal['--bg'];c.lineWidth=6;c.stroke();c.strokeStyle=pal['--ink'];c.lineWidth=2.5;c.stroke();
   const t=tip||(S.lo&&S.hi?'Bar height is gain into the clipping diodes. Red is how much of it is being clipped now. The line is total gain, input to output.':on?'Bars are gain into the clipping diodes, and red is the part being clipped. Grey is the drive that is off. The line is total gain, input to output.':'In bypass, the pedal adds no gain. Grey is what the drives would do if you switched them on.');if(t!==odTxt)$('odr').textContent=odTxt=t}
 
+/* The Slope's two graphs. The first scrolls the last five seconds; the pedal's own model reports its gate and envelope as it plays.
+   While stopped, it shows four made-up notes run through the same model with the knobs as they are. */
+const SPAN=625,sv=$('sv'),sx=sv.getContext('2d'),sr=$('sr'),rx=sr.getContext('2d');let dirty=1,demo=[],demoAt=0,svH=-1;
+const hist=[]; // each: peak in, peak out, cutoff in Hz, volume-stage gain, gate (-1 in bypass), 1 where a note started
+function rehearse(){
+  const fs=6000,s=new M.Slope(fs),x=t=>{let v=0;for(const[a,f]of[[.25,82.4],[1.35,98],[2.3,110],[3.25,82.4]]){const u=t-a;if(u<0||u>(a>3?1.05:a>2?.92:a>1?.92:1.07))continue;for(let h=1;h<9;h++)v+=.17/h*Math.sin(2*Math.PI*f*h*u+h)*Math.exp(-u*(.6+.5*h))}return v};
+  s.set(params());s.snap();for(let i=0;i<fs*5;i++)s.step(x(i/fs),S.on);const l=s.take();demo=[];for(let i=0;i<l.length;i+=6)demo.push(l.slice(i,i+6));dirty=0;demoAt=performance.now()}
+const fit2=(c,q)=>{const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;if(!w||!pal['--bg'])return null;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}q.setTransform(d,0,0,d,0,0);q.clearRect(0,0,w,h);q.font='13px Barlow,Arial,sans-serif';q.lineJoin='round';q.setLineDash([]);return[w,h]};
+const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t},dbv=v=>v<1e-3?'silent':(20*Math.log10(v)).toFixed(0).replace('-','−')+' dB';
+sv.onpointermove=sv.onpointerdown=e=>{const r=sv.getBoundingClientRect();svH=(e.clientX-r.left-44)/(r.width-44)};sv.onpointerleave=()=>svH=-1;
+function svPaint(){
+  if(!running&&dirty&&performance.now()-demoAt>100)rehearse();
+  const z=fit2(sv,sx);if(!z)return;const[w,h]=z,c=sx,L=44,b=h-20,A=running?hist:demo,f=S.mode,dx=(w-L)/SPAN,x0=running?w-A.length*dx:L,last=running?A[A.length-1]:null;
+  const lane=(b-22)/100,yi=[0,24*lane],yg=yi[1]+4,ys=[yg+16,yg+16+48*lane],yo=[ys[1]+4,b-2]; // in, gate, envelope, out
+  const E=f?v=>ys[1]-Math.max(0,Math.min(1,Math.log(v/30)/Math.log(200)))*(ys[1]-ys[0]):v=>ys[1]-Math.max(0,Math.min(1,(20*Math.log10(v+1e-9)+42)/48))*(ys[1]-ys[0]);
+  c.textAlign='right';c.lineWidth=1;c.strokeStyle=pal['--line'];c.fillStyle=pal['--mut'];
+  for(const[v,t]of f?[[100,'100 Hz'],[1000,'1 kHz']]:[[1,'0 dB'],[.1,'−20']]){const y=E(v);c.beginPath();c.moveTo(L,y);c.lineTo(w,y);c.stroke();c.fillText(t,L-4,y+4)}
+  c.fillText('In',L-4,(yi[0]+yi[1])/2+4);c.fillText('Gate',L-4,yg+9);c.fillText('Out',L-4,(yo[0]+yo[1])/2+4);
+  c.fillText(running?'now':'5 s',w,h-5);c.textAlign='left';c.fillText(running?'5 s ago':'0 s',L,h-5);
+  let m=.05;for(const a of A)m=Math.max(m,a[0],a[1]); // one scale for both, so their sizes can be compared
+  c.strokeStyle=pal['--mut'];c.setLineDash([2,4]);A.forEach((a,i)=>{if(a[5]){const x=x0+i*dx;c.beginPath();c.moveTo(x,0);c.lineTo(x,b);c.stroke()}});c.setLineDash([]);
+  for(const[k,q,n]of[[0,yi,'--mut'],[1,yo,'--hi']]){const y=(q[0]+q[1])/2,r=(q[1]-q[0])/2-1;c.fillStyle=pal[n];c.beginPath();c.moveTo(x0,y);A.forEach((a,i)=>c.lineTo(x0+i*dx,y-.5-a[k]/m*r));for(let i=A.length-1;i>=0;i--)c.lineTo(x0+i*dx,y+.5+A[i][k]/m*r);c.closePath();c.fill()}
+  c.fillStyle=pal['--soft'];c.fillRect(L,yg,w-L,10);c.fillStyle=pal['--ink'];for(let i=0,j;i<A.length;i=j+1){for(j=i;j<A.length&&A[j][4]>0;j++);if(j>i)c.fillRect(x0+i*dx,yg,(j-i)*dx,10)}
+  c.strokeStyle=pal['--lo'];c.lineWidth=2.5;c.beginPath();let pen=0;A.forEach((a,i)=>{if(a[4]<0){pen=0;return}const x=x0+i*dx,y=E(a[f?2:3]);pen?c.lineTo(x,y):c.moveTo(x,y);pen=1});c.stroke();
+  const i=svH<0?-1:Math.round((L+svH*(w-L)-x0)/dx),a=A[i];if(a){c.strokeStyle=pal['--ink'];c.lineWidth=1;c.beginPath();c.moveTo(x0+i*dx,0);c.lineTo(x0+i*dx,b);c.stroke()}
+  const val=q=>f?hz(q[2]):dbv(q[3]);
+  put('svr',a?`${running?((A.length-1-i)*.008).toFixed(1)+' s ago':(i*.008).toFixed(1)+' s'}: ${a[4]<0?'bypassed':`gate ${a[4]?'open':'closed'}, ${f?'cutoff':'volume'} ${val(a)}`}. In ${dbv(a[0])}, out ${dbv(a[1])}.`
+    :!S.on?'Bypassed: your signal goes straight through. Press the foot switch to turn it on.':running?'Dotted lines mark each new note the pedal caught.':'Four example notes with these knobs. Press Start to see your own playing.');
+  put('sg',!S.on?'Bypassed':!last?'–':last[4]>0?'Open':'Closed');put('sg2',`Opens above ${showS.sens(S.sens)}`);put('sct',f?'Cutoff':'Volume');put('sc',!S.on||!last||last[4]<0?'–':val(last));put('sc2',f?`${hz(cutAt(0))} to ${hz(cutAt(1))}`:`Peaks at ${dbv(M.slopeVca(1))}`);
+  srPaint(last)}
+const led=()=>{const v=running&&hist.at(-1)?.[4]>0?'#ffd84a':'#4a452f',e=$('led-gate');if(e.getAttribute('fill')!==v)e.setAttribute('fill',v)};let fin,fout;
+function srPaint(last){
+  const z=fit2(sr,rx);if(!z)return;const[w,h]=z,c=rx,L=34,b=h-20,f0=30,f1=16000,T=15,B=-45,X=f=>L+Math.log(f/f0)/Math.log(f1/f0)*(w-L),Y=v=>(T-Math.max(B,Math.min(T,v)))/(T-B)*b,F=x=>f0*(f1/f0)**((x-L)/(w-L));
+  c.lineWidth=1;c.strokeStyle=pal['--line'];c.fillStyle=pal['--mut'];c.textAlign='center';for(const[f,t]of[[100,'100 Hz'],[300,'300'],[1000,'1 kHz'],[3000,'3 k'],[10000,'10 k']]){const x=X(f);c.beginPath();c.moveTo(x,0);c.lineTo(x,b);c.stroke();c.fillText(t,x,h-5)}
+  c.textAlign='right';for(const v of[0,-20,-40]){c.beginPath();c.moveTo(L,Y(v));c.lineTo(w,Y(v));c.stroke();c.fillText(v?String(v).replace('-','−'):'0 dB',L-2,Y(v)+4)}
+  if(running&&inF){ // both spectra use the graph's own dB steps, so the gap between them is what the curve says
+    fin||=new Float32Array(inF.frequencyBinCount);fout||=new Float32Array(fin.length);inF.getFloatFrequencyData(fin);tapF.getFloatFrequencyData(fout);const df=ctx.sampleRate/inF.fftSize;
+    for(const[q,n,fill]of[[fout,'--hi',1],[fin,'--mut',0]]){c.beginPath();if(fill)c.moveTo(L,b);for(let x=L;x<=w;x+=2){const i=Math.floor(F(x)/df),j=Math.max(i,Math.floor(F(x+2)/df));let m=-200;for(let k=i;k<=j;k++)m=Math.max(m,q[k]);const y=Y(m+40);x>L||fill?c.lineTo(x,y):c.moveTo(x,y)}
+      if(fill){c.lineTo(w,b);c.closePath();c.globalAlpha=.4;c.fillStyle=pal[n];c.fill();c.globalAlpha=1}else{c.strokeStyle=pal[n];c.lineWidth=1.5;c.stroke()}}}
+    const curve=(fc,vca)=>f=>20*Math.log10(M.slopeGain(f,S,fc,vca)+1e-6);
+  const line=(g,n,lw,dash)=>{c.beginPath();for(let x=L;x<=w;x+=2){const y=Y(g(F(x)));x>L?c.lineTo(x,y):c.moveTo(x,y)}c.setLineDash(dash);c.strokeStyle=pal['--bg'];if(!dash.length){c.lineWidth=lw+3;c.stroke()}c.strokeStyle=pal[n];c.lineWidth=lw;c.stroke();c.setLineDash([])};
+  if(S.on){line(curve(cutAt(0),0),'--ink',2,[2,5]);line(curve(cutAt(1),M.slopeVca(1)),'--ink',2,[7,5])}
+  if(!S.on)line(()=>0,'--lo',3,[]);else if(last&&last[4]>=0)line(curve(last[2],last[3]),'--lo',3.5,[]);
+  put('srr',!S.on?'In bypass, what comes out is what goes in.':`${S.mode?'Short dots: filter at rest. Dashes: fully open.':'Short dots: envelope closed. Dashes: fully open.'}${running?' The solid line is the pedal now.':''}`)}
+
 /* Band picture */
 const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,bins;const F0=40,F1=16000,X=f=>Math.log(f/F0)/Math.log(F1/F0)*W;
 const col=n=>{g.fillStyle='#000';const e=getComputedStyle(cv);probe.style.color=`var(${n})`;return getComputedStyle(probe).color};const probe=document.createElement('i');cv.after(probe);
@@ -495,8 +581,8 @@ function paint(){
   g.font='600 16px Barlow,Arial,sans-serif';g.textAlign='left';g.fillStyle=pal['--lo'];tag(S.lo?'Low':'Low, clean',8,42);g.textAlign='right';g.fillStyle=pal['--hi'];tag(S.hi?'High':'High, clean',W-8,42);
   g.textAlign='center';g.fillStyle=pal['--ink'];tag(hz(fc),Math.max(34,Math.min(W-34,X(fc))),b-8)}
 // Drawing is capped at 30 frames a second and skipped off screen, to leave the processor to the audio
-const seen=new Set(),io=new IntersectionObserver(a=>a.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));io.observe(cv);io.observe(wv);io.observe(ov);let lastF=0;
-(function frame(t=0){requestAnimationFrame(frame);if(document.hidden||t-lastF<30)return;lastF=t;if(seen.has(cv))paint();if(running&&cur?.clip&&seen.has(wv))wave();if(S.win&&seen.has(ov))odPaint()})();
+const seen=new Set(),io=new IntersectionObserver(a=>a.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));io.observe(cv);io.observe(wv);io.observe(ov);io.observe(sv);io.observe(sr);let lastF=0;
+(function frame(t=0){requestAnimationFrame(frame);if(document.hidden||t-lastF<30)return;lastF=t;if(seen.has(cv))paint();if(running&&cur?.clip&&seen.has(wv))wave();if(!isS()&&S.win&&seen.has(ov))odPaint();if(isS()){led();if(seen.has(sv)||seen.has(sr))svPaint()}})();
 const ro=new ResizeObserver(size);ro.observe(cv);const mo=new MutationObserver(repal);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repal);
 S.lo=S.hi=0; // power-up: the reset pulse leaves both channels off, so the pedal wakes in bypass
 odShow();pre();draw();repal();
