@@ -1,0 +1,45 @@
+// Guards on the audio model. The numbers are the v0.6 design's; change them only when the design changes.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
+const src=f=>fs.readFileSync(path.join(__dirname,'..','src',f),'utf8');
+const {M,meter}=new Function(src('dsp.js')+src('meter.js')+';const M=makeCore();return{M,meter:()=>makeMeter(M)}')();
+const FS=48000,TAU=2*Math.PI,db=x=>20*Math.log10(x);
+const BASE={volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55,lo:1,hi:1,clipL:1,clipH:1};
+const near=(got,want,tol,what)=>assert.ok(Math.abs(got-want)<=tol,`${what}: got ${got.toFixed(2)}, want ${want} ± ${tol}`);
+const level=(y,f,from)=>{let a=0,b=0;for(let i=from;i<y.length;i++){a+=y[i]*Math.cos(TAU*f*i/FS);b+=y[i]*Math.sin(TAU*f*i/FS)}return 2*Math.hypot(a,b)/(y.length-from)};
+const run=(p,x,out=0)=>{const c=new M.Core(FS);c.set({...p,cab:0,out});c.snap();c.env=1;const y=new Float32Array(x.length);c.process(x,y,x.length);return y};
+const sine=(f,a,n)=>Float32Array.from({length:n},(_,i)=>a*Math.sin(TAU*f*i/FS));
+// force keeps the circuit in the path; with both channels off the pedal is otherwise in bypass
+const clean=(p,f)=>db(level(run({...BASE,lo:0,hi:0,force:1,...p},sine(f,.05,FS*1.5)),f,FS/2)/.05);
+
+test('cutoff knob covers the design range',()=>{
+  near(M.cutoffHz(0),100,2,'minimum Hz');near(M.cutoffHz(.5),480,5,'middle Hz');near(M.cutoffHz(1),3165,30,'maximum Hz')});
+
+test('clean bands sum almost flat at Split and Full, and leave a gap at Gap',()=>{
+  for(const blend of[1/3,1])for(const f of[60,480,3000,10000])near(clean({blend},f),-.6,.6,`blend ${blend.toFixed(2)} at ${f} Hz, dB`);
+  near(clean({blend:0},480),-8.2,.3,'Gap at the cutoff, dB')});
+
+test('drive gain reaches about 21 to 41 dB',()=>{
+  for(const[ch,f]of[['lo',700],['hi',1500]])for(const[g,want]of[[0,20.7],[1,41]]){
+    const c=new M.Core(FS);c.set({gainL:g,gainH:g,toneL:1,toneH:1,clipL:0,clipH:0});c.snap();
+    const n=c.f*1.25|0,from=n-c.f;let a=0,b=0;
+    for(let k=0;k<n;k++){const v=c[ch].run(1e-4*Math.sin(TAU*f*k/c.f));if(k>=from){a+=v*Math.cos(TAU*f*k/c.f);b+=v*Math.sin(TAU*f*k/c.f)}}
+    near(db(2*Math.hypot(a,b)/c.f/1e-4),want,.5,`${ch} gain ${g}, dB`)}});
+
+test('the pedal adds no more than 4 samples of delay',()=>{
+  const x=new Float32Array(400);x[10]=.1;const y=run({...BASE,lo:0,hi:0,force:1},x);
+  let top=0;y.forEach((v,i)=>{if(Math.abs(v)>Math.abs(y[top]))top=i});assert.ok(top-10<=4,`delay ${top-10} samples`)});
+
+test('output stays finite and bounded under loud noise and random switching',()=>{
+  let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647; // fixed sequence, so a failure repeats
+  const c=new M.Core(44100),x=new Float32Array(128),y=new Float32Array(128);
+  for(let b=0;b<8000;b++){
+    if(b%20===0)c.set({lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
+    for(let k=0;k<128;k++)x[k]=(rnd()*2-1)*(b%7<3?8:.2);
+    c.process(x,y,128);for(const v of y)assert.ok(Number.isFinite(v)&&Math.abs(v)<=1,`block ${b}: ${v}`)}});
+
+test('the overdrive window agrees with the audio model',()=>{
+  const tones=[[82,1],[196,.7],[392,.5],[790,.3],[1570,.15],[3130,.08],[6270,.04]],n=FS*2;
+  for(const[name,q,a,tol]of[['quiet',{},.0003,.6],['quiet gap',{blend:0},.0003,.6],['loud',{},.12,1.2],['loud LEDs',{clipL:0,clipH:0,gainL:.8,gainH:.8},.15,1.2]]){
+    const p={...BASE,...q},x=new Float32Array(n);for(let i=0;i<n;i++)for(const[f,g]of tones)x[i]+=a*g*Math.sin(TAU*f*i/FS+f);
+    const y=run(p,x,-20),k=meter();let r;for(let j=0;j<12;j++)r=k.run({x:x.subarray(FS+j*3000,FS+j*3000+k.LEN),fs:FS,p});
+    for(const[f]of tones){const b=Math.round(3*Math.log2(f/50)),shown=db(k.gains(f,p,{lo:r.lo?.b[b],hi:r.hi?.b[b]}).out);near(shown,+db(level(y,f,FS)*10/level(x,f,FS)).toFixed(2),tol,`${name} at ${f} Hz, dB`)}}});

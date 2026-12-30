@@ -1,0 +1,13 @@
+{
+  "name": "toanhenge",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Playable web model of the Toanhenge crossover dual drive guitar pedal",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
