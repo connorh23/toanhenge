@@ -1,4 +1,4 @@
-// Guards on the audio model. The numbers are the v0.6 design's, and the Slope's are its bass R1 design page's; change them only when the design changes.
+// Guards on the audio model. The numbers are the v0.6 design's, and the Slope's are its version 0.5 design page's; change them only when the design changes.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const src=f=>fs.readFileSync(path.join(__dirname,'..','src',f),'utf8');
 const {M,meter}=new Function(src('dsp.js')+src('meter.js')+';const M=makeCore();return{M,meter:()=>makeMeter(M)}')();
@@ -61,9 +61,9 @@ const slope=(q,x)=>{const c=new M.Core(FS),y=new Float32Array(x.length),log=[];c
 const notes=(at,f,len)=>{const x=new Float32Array(FS*len);at.forEach((a,i)=>{const end=Math.min(len-1,(at[i+1]??1e9)-.03);for(let k=Math.ceil(a*FS);k<end*FS;k++){const t=k/FS-a;for(let h=1;h<8;h++)x[k]+=.15/h*Math.sin(TAU*f[i]*h*t+h)*Math.exp(-t*(.6+.5*h))}});return x};
 
 test('the Slope filter covers the design range',()=>{
-  [97,207,441,939,1992].forEach((want,i)=>near(M.slopeCut(i/4,.25,.7),want,want*.01,`envelope at ${i*25}%, Hz`));
-  near(M.slopeCut(0,0,0),45,2,'lowest, Hz');near(M.slopeCut(0,1,0),830,8,'highest START, Hz');near(M.slopeCut(1,1,1),5000,200,'ceiling, Hz');
-  near(db(M.slopeVca(1)),2,.3,'volume mode at the top, dB')});
+  [104,228,499,1092,2367].forEach((want,i)=>near(M.slopeCut(i/4,.25,.7),want,want*.01,`envelope at ${i*25}%, Hz`));
+  near(M.slopeCut(0,0,0),46,1,'lowest, Hz');near(M.slopeCut(0,1,0),1000,30,'highest START, Hz');near(M.slopeCut(1,1,1),5000,300,'ceiling, Hz');
+  near(db(M.slopeVca(1)),2,.5,'envelope mode at the top, dB')});
 
 test('the Slope sounds the way its graph says, in both modes',()=>{
   // full SUSTAIN and a steady tone hold the envelope still
@@ -76,6 +76,11 @@ test('the Slope catches every slow note once, then rests',()=>{
   assert.equal(hit.length,4,`starts at ${hit.map(t=>t.toFixed(2))}`);hit.forEach((t,i)=>near(t,at[i],.02,`note ${i+1}, s`));
   const top=Math.max(...rows.map(r=>r[2]));near(top,M.slopeCut(1,.3,.68),60,'fully open, Hz');
   assert.equal(rows.at(-1)[4],0);near(rows.at(-1)[2],M.slopeCut(0,.3,.68),3,'at rest, Hz')});
+
+test('the Slope gate opens near the level the design page gives',()=>{
+  // 27 mV peak with SENS fully up. The note is scaled to 60% and 140% of it.
+  const x=notes([.1],[82.4],2),pk=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);near(M.slopeGate(1)/2*1e3,27,1,'most sensitive, mV');
+  for(const[k,want]of[[.6,false],[1.4,true]])assert.equal(slope({sens:1},x.map(v=>v/pk*M.slopeGate(1)/2*k)).rows.some(r=>r[4]===1),want,`${k} of the level`)});
 
 test('the Slope attack takes as long as its knob says',()=>{
   const x=notes([.1],[110],4);for(const atk of[.4,.7]){const{rows}=slope({atk,sus:1},x),top=M.slopeCut(1,.3,.68),i=rows.findIndex(r=>r[2]>top*.98),s=rows.findIndex(r=>r[5]);

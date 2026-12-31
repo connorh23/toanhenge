@@ -82,19 +82,20 @@ function makeCore(){
     return type==='lp'?new Biquad((1-c)/2,1-c,(1-c)/2,1+a,-2*c,1-a):type==='hp'?new Biquad((1+c)/2,-1-c,(1+c)/2,1+a,-2*c,1-a)
       :new Biquad(1+a*A,-2*c,1-a*A,1+a/A,-2*c,1-a/A)};
 
-  // The Slope, bass R1: a detector turns each note into a gate and an ADSR envelope, which sweeps a resonant low-pass or sets the volume.
+  // The Slope, version 0.5: a detector turns each note into a gate and an ADSR envelope, which sweeps a resonant low-pass or sets the volume.
   // The detector and envelope run once per sample and the audio path at four times that. Voltages are relative to VREF, half the supply.
-  const VT2=.0517, VS=8.7, logPot=x=>(Math.pow(10,2*x)-1)/99; // twice the thermal voltage; the supply after D1; the design page's log track
+  const VT2=.0517, VS=12, logPot=x=>(Math.pow(10,2*x)-1)/99; // twice the thermal voltage; the regulated supply; the design page's log track
   const slopeR=x=>1e6*logPot(x)+1150;                   // ATTACK, DECAY or RELEASE, with its 1k and U6's on-resistance
   const slopeCut=(e,start,sweep)=>{                     // envelope position 0 to 1, to Hz: the expression from the design page
-    const a=1/(1e4+1e3*sweep),w=start*1e3,b=1/(1e4+w*(13e3-w)/13e3); // R53 and R54, each with its pot
-    const I=VS/2/68e4*Math.exp((5.8*e/12*sweep*a+VS/2/13*start*b)/(a+b+1/4700)/(VT2/2)),q=I/7.447e-4,z=q*q; // Q8, Q9; R52 is the ceiling
+    const a=1/(1e4+1e3*sweep),w=start*1e3,b=1/(1e4+w*(17e3-w)/17e3); // R53 and R54, each with its pot
+    const I=VS/2/91e4*Math.exp((.5*e*sweep*a+VS/2/17*start*b)/(a+b+1/4700)/(VT2/2)),q=I/7.574e-4,z=q*q; // Q8, Q9; R52 is the ceiling
     return I/Math.sqrt(Math.sqrt(1+z*z))/2/VT2*470/47470/2.2e-9/TAU};
-  const slopeQ=x=>.68+2.5*x;                            // R43 and PEAK against R42
-  const slopeGate=x=>VS/2/84e3*(1e3+5e4*logPot(1-x));   // SENS: detector volts that open the gate
-  const slopeSustain=x=>x*VS*10/15.1/5.8, slopeJump=x=>x*100/122;
-  const slopeVca=e=>2e4*(5.8/12e3)*470/68470/VT2*e;     // R10, R34, R6 and R7: 2 dB at the top of the envelope
-  const slopeMix=(c,l)=>{const g=audio(l)*1e5/(1e5+25e3*c*(1-c));return[(1-c)*g,c*g]}; // CLEAN pans filtered to dry, then LEVEL loads it
+  const slopeQ=x=>.68+2.5*x;                            // R43 and Q against R42
+  const slopeGate=x=>VS/2/113e3*(1e3+5e4*logPot(1-x));   // SENS: detector volts that open the gate
+  const slopeSustain=x=>x*10/15.1*1.5, slopeJump=x=>x*100/122;
+  const slopeVca=e=>2e4*(8/16e3)*470/68470/VT2*e;     // R10, R34, R6 and R7: 2 dB at the top of the envelope
+  const slopeMix=(c,l)=>{const g=audio(l)*1e5/(1e5+25e3*c*(1-c));return[(1-c)*g,c*g]}; // DRY pans from the effect to the dry signal, then WET loads it
+  const slopeRail=v=>{const a=Math.abs(v);return a<4.5?v:Math.sign(v)*(4.5+.15*Math.tanh((a-4.5)/.15))}; // the op amps on 12 V
   const slopeGain=(f,p,fc,vca)=>{                       // whole pedal, input to output, with the envelope held where the cutoff is fc or the volume stage's gain is vca
     if(!p.on)return 1;const[w,c]=slopeMix(p.clean,p.level);let re=vca,im=0;
     if(p.mode){const d=1/slopeQ(p.peak),r=f/fc,a=1-r*r,b=r*d,k=.4*(2+d)/(a*a+b*b);re=k*a;im=-k*b}
@@ -103,7 +104,7 @@ function makeCore(){
     constructor(fs){
       this.fs=fs;this.f=fs*OS;const k=t=>1-Math.exp(-1/(t*fs));this.k=k;
       this.u1=new Up(HB1);this.u2=new Up(HB2);this.d2=new Down(HB2);this.d1=new Down(HB1);
-      this.kh=TAU*3.3/fs;this.kt=k(1.88e-3);this.ka=k(.47e-3);this.kd=k(.047);this.ks=k(.099);this.kf=k(4.7e-3); // C3; C6 with R12 and RT2 at a gain of 3.5; C8 up, down; C9; C9 through D6
+      this.kh=TAU*3.3/fs;this.kt=k(2.72e-3);this.ka=k(.47e-3);this.kd=k(.047);this.ks=k(.099);this.kf=k(4.7e-3); // C3; C6 with R12 and RT2 at 25k, where the gate opens closest to the design page's levels; C8 up, down; C9; C9 through D6
       this.kg=k(.012);this.every=Math.round(fs*.008);
       this.p={atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:.65,mode:1};
       this.v={...this.p};this.log=[];this.rest();this.set({})}
@@ -111,32 +112,32 @@ function makeCore(){
     set(p){const q=this.p;for(const k in q)if(k in p)q[k]=p[k];
       this.th=slopeGate(q.sens);this.kr=slopeJump(q.retrig);
       const up=22e3+1e5*(1-q.retrig),dn=1e5*q.retrig;this.hy=VS/2*up*dn/(up+dn)/4.7e6; // R23
-      const C=2.2e-6*this.fs,leg=(r,t)=>{const g=1/slopeR(r),h=1/470;return[[t,1-Math.exp(-g/C)],[t*g/(g+h),1-Math.exp(-(g+h)/C)]]}; // second entry: with Q3 emptying C13 through R29
+      const C=2.2e-6*this.fs,leg=(r,t)=>{const g=1/slopeR(r);return[[t,1-Math.exp(-g/C)],[0,1-Math.exp(-1/220/C)]]}; // second entry: Q11 cuts the knobs off while Q3 empties C13 through R29
       this.legs=[leg(q.rel,0),leg(q.dec,slopeSustain(q.sus)),leg(q.atk,1.5)]} // attack heads for the supply and is cut off at two thirds of it
     snap(){Object.assign(this.v,this.p)}
     envelope(x){                                        // one input sample, in volts, to envelope position
-      this.c6+=(x-this.c6)*this.kt;const y=Math.abs(Math.max(-4.3,Math.min(2.9,x+2.5*(x-this.c6)))); // U2A, then U2B and U9 follow both halves
+      this.c6+=(x-this.c6)*this.kt;const y=Math.min(3.95,Math.abs(x+1.73*(x-this.c6))); // U2A, then U2B and U9 follow both halves, up to what they can put out through D2 and D5
       let d=this.det;if(y>d)d+=(y-d)*this.ka;d-=d*this.kd;this.det=d;
       const gate=d>(this.gate?this.th/2:this.th)?1:0;   // U4A, with Q1 halving the threshold
-      this.slow+=(d+.043-this.slow)*this.ks;if(this.slow>d+.2)this.slow+=(d+.2-this.slow)*this.kf; // R22's offset; D6
+      this.slow+=(d+.06-this.slow)*this.ks;if(this.slow>d+.2)this.slow+=(d+.2-this.slow)*this.kf; // R22's offset; D6
       const on=gate&&this.kr*d+(this.onset?this.hy:-this.hy)>this.slow?1:0; // U4B
-      // C10 and C11 pass the rising edges on as a pulse of a few milliseconds
-      const a=(gate?VS:0)-this.c10,b=(on?VS:0)-this.c11,q=1/(33e-9*this.fs),lead=a>b;
-      this.c10+=q*(a/22e4+(lead&&a>.6?(a-.6)/22e4:0));this.c11+=q*(b/2.2e6+(!lead&&b>.6?(b-.6)/22e4:0));
-      const pulse=Math.max(a,b)-.6>2.1?1:0;if(pulse&&!this.pulse)this.trig=1;
+      // C10 and C11 pass the rising edges on as a pulse of up to 2 ms
+      const a=(gate?VS:0)-this.c10,b=(on?VS:0)-this.c11,q=1/(10e-9*this.fs),lead=a>b;
+      this.c10+=q*(a/22e4+(lead&&a>.6?(a-.6)/1e5:0));this.c11+=q*(b/6.8e6+(!lead&&b>.6?(b-.6)/1e5:0));
+      const pulse=Math.max(a,b)-.6>1.6?1:0;if(pulse&&!this.pulse)this.trig=1;
       if(pulse)this.att=1;else if(this.e>=1)this.att=0; // U5
       if(!gate)this.att=0;
       const[t,k]=this.legs[gate?1+this.att:0][pulse];this.e=Math.min(1,this.e+(t-this.e)*k);
       this.gate=gate;this.onset=on;this.pulse=pulse;return this.e}
-    circuit(x){                                         // one oversampled step, buffer output to LEVEL
+    circuit(x){                                         // one oversampled step, buffer output to WET
       const v=this.v,m=v.mode;let y=0;
-      if(m<1){const z=.006864/VT2*x;y=(1-m)*rail(this.gv*VT2/.006864*Math.tanh(z))} // U3A; C4's 36 kHz corner is left out
+      if(m<1){const z=.006864/VT2*x;y=(1-m)*slopeRail(this.gv*VT2/.006864*Math.tanh(z))} // U3A; C4's 36 kHz corner is left out
       if(m>0){                                          // U7 and U8: state-variable filter. Each OTA flattens a little with level, as judged from the step before
         const sat=u=>{const z=u*.0099/VT2,w=z*z;return 1-w/3+w*w*2/15},g1=this.g*sat(this.h),g2=this.g*sat(this.b),r=g2+this.r;
-        const h=rail((.4*(2+this.r)*x-this.s2-r*this.s1)/(1+g1*r)),b=rail(g1*h+this.s1),l=rail(g2*b+this.s2);
+        const h=slopeRail((.4*(2+this.r)*x-this.s2-r*this.s1)/(1+g1*r)),b=slopeRail(g1*h+this.s1),l=slopeRail(g2*b+this.s2);
         this.s1=2*b-this.s1;this.s2=2*l-this.s2;this.h=h;this.b=b;y+=m*l}
-      return this.wet*y+this.dry*x}                     // the clean signal is mixed in here, so both paths have the same delay
-    step(raw,on){                                       // on: 0 to 1, how far the foot switch connects the input
+      return this.wet*y+this.dry*x}                     // the dry signal is mixed in here, so both paths have the same delay
+    step(raw,on){                                       // on: 0 to 1, how far the relay connects the input
       const p=this.p,v=this.v;for(const k of SLOPE_GLIDE)v[k]+=(p[k]-v[k])*this.kg;if(Math.abs(p.mode-v.mode)<1e-4)v.mode=p.mode;
       const x=raw*on-this.hp;this.hp+=x*this.kh;
       const e=this.envelope(x),fc=slopeCut(e,v.start,v.sweep);this.g=Math.tan(Math.PI*fc/this.f);this.r=1/slopeQ(v.peak);this.gv=slopeVca(e);[this.wet,this.dry]=slopeMix(v.clean,v.level);

@@ -120,15 +120,15 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div id="dm" popover role="dialog" aria-labelledby="dmh"></div>
 <div id="about" popover role="dialog" aria-labelledby="abh"><div class="odh"><h2 id="abh">How to play it</h2><button popovertarget="about" popovertargetaction="hide">Close</button></div>
 <p>Plug in and press Start. The pedal wakes in bypass, so press a foot switch, then drag the knobs and tap the toggles.</p>
-<p>Pick a pedal above the drawing. The Toantomb is heavier and the Toancairn is cleaner. The Slope is a different kind of pedal: every note you play triggers an envelope that sweeps a filter, or shapes the volume. Each one keeps its own knob settings, so you can switch between them while you play.</p>
-<p>Double-click a knob to reset it. With a knob selected, use the arrow keys, or hold Shift while dragging for fine moves. Keys 1 and 2 press the foot switches (on the Slope, the foot switch and Mode), R records, and M mutes.</p>
+<p>Pick a pedal above the drawing. The Toantomb is heavier and the Toancairn is cleaner. The Slope is a different kind of pedal: every note you play triggers an envelope that sweeps a filter, or shapes the volume. It has a foot switch for each, and pressing the lit one again bypasses it. Each one keeps its own knob settings, so you can switch between them while you play.</p>
+<p>Double-click a knob to reset it. With a knob selected, use the arrow keys, or hold Shift while dragging for fine moves. Keys 1 and 2 press the foot switches (on the Slope, Envelope and Filter), R records, and M mutes.</p>
 <p>The dots on each setting show which drives it turns on, Low then High.</p>
 <p>Diodes swaps the parts behind each Clip position. The settings to try were made with the fitted diodes, so swapped ones will sound louder or quieter.</p>
 <p>Turned fully down, Blend opens a gap in the mids around Cutoff. At Split the two bands meet, and at Full both drives get the whole guitar.</p>
 <p>Press a clip to loop it, and press it again to stop. Drag the ends of its waveform to set the loop points.</p>
 <p>Set the input level so hard strums land between the two marks on the input bar.</p>
 <p class="sm">This models the v0.6 schematic: the same crossover, op amp stages, diode sets, tone and volume networks. The Toantomb and Toancairn use that schematic with their own gain parts and diodes. No physical unit has been built, so nobody has compared it with one. In simulation tests it matches a SPICE version of that schematic. Hiss and part tolerances are left out, and the diode and pot curves are typical ones.</p>
-<p class="sm">The Slope follows its bass R1 schematic, with near-ideal op amps and switches and its RANGE trimmer at the design’s setting. It was drawn for bass, and it hasn’t been checked against SPICE or a built unit.</p></div>
+<p class="sm">The Slope follows its version 0.5 schematic, with near-ideal op amps and switches and its RANGE trimmer fully up, where the gate opens closest to the design’s figures. It was drawn for bass, and it hasn’t been checked against SPICE or a built unit.</p></div>
 </main>
 <script>
 /*@include dsp.js*/
@@ -144,7 +144,8 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 const $=i=>document.getElementById(i),M=makeCore(),KEY='toanhenge-v05';
 const KND=[['volL','Low volume',120,165,50],['toneL','Low tone',120,330,50],['gainL','Low gain',120,495,50],['cut','Cutoff',330,252,85],['blend','Blend',330,545,50],['volH','High volume',540,165,50],['toneH','High tone',540,330,50],['gainH','High gain',540,495,50]];
 // The Slope, in millimetres from the design page: three kinds of knob by colour
-const KNS=[['atk','Attack',18.5,38,8],['dec','Decay',45.5,38,8],['sus','Sustain',72.5,38,8],['rel','Release',99.5,38,8],['level','Level',126.5,38,8],['sens','Sens',16,66,6.4],['retrig','Retrig',38.6,66,6.4],['start','Start',61.2,66,6.4],['sweep','Sweep',83.8,66,6.4],['peak','Peak',106.4,66,6.4],['clean','Clean',129,66,6.4]];
+const KNS=[['atk','Attack',21.25,38,7.5],['dec','Decay',47.25,38,7.5],['sus','Sustain',73.25,38,7.5],['rel','Release',99.25,38,7.5],['level','Wet',128,38,6],['sens','Sens',17.25,70,6],['retrig','Retrig',37.25,70,6],['start','Start',62.75,70,6],['sweep','Sweep',82.75,70,6],['peak','Q',102.75,70,6],['clean','Dry',128,70,6]];
+const SMK={atk:['5','220 ms','2400'],dec:['6','470 ms','5100'],sus:['0','50%','100'],rel:['6','470 ms','5100'],start:['46','230 Hz','1k'],sweep:['0','3 oct','6'],peak:['0.7','1.9','3.2']}; // printed at each knob's lowest, middle and highest
 let KN=KND;const isS=()=>S.pedal==='slope';
 // Diodes from the design overview: full name, short name, three to five words on the sound
 const DN={sil:['1N4148W pair','1N4148W','Firm, even, familiar overdrive'],same:['1N914 or BAV99','1N914','Sounds just like 1N4148W'],sil2:['1N4148W, two against one','1N4148W 2+1','Thicker, a little louder'],
@@ -186,7 +187,7 @@ let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localSto
 const hz=f=>f>=9950?(f/1000).toFixed(0)+' kHz':f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f/10)*10+' Hz';
 const db=v=>v<=0?'Off':(20*Math.log10(v)).toFixed(0).replace('-','−')+' dB';
 const secs=v=>v<.1?Math.round(v*1e3)+' ms':v<1?Math.round(v*100)*10+' ms':v.toFixed(1)+' s',cutAt=e=>M.slopeCut(e,S.start,S.sweep);
-const showS={atk:x=>secs(Math.max(.007,M.slopeR(x)*2.2e-6*1.1)),dec:x=>secs(M.slopeR(x)*2.2e-6*2.3),rel:x=>secs(M.slopeR(x)*2.2e-6*2.3),sus:x=>Math.round(M.slopeSustain(x)*100)+'%',sens:x=>{const v=M.slopeGate(x)/3.5*1e3;return(v<10?v.toFixed(1):Math.round(v))+' mV'},
+const showS={atk:x=>secs(M.slopeR(x)*2.2e-6*1.1+.002),dec:x=>secs(M.slopeR(x)*2.2e-6*2.3),rel:x=>secs(M.slopeR(x)*2.2e-6*2.3),sus:x=>Math.round(M.slopeSustain(x)*100)+'%',sens:x=>{const v=M.slopeGate(x)/2*1e3;return(v<10?v.toFixed(1):Math.round(v))+' mV'},
   retrig:x=>M.slopeJump(x)<.33?'Off':(1/M.slopeJump(x)).toFixed(1)+'× jump',start:()=>hz(cutAt(0)),sweep:()=>'To '+hz(cutAt(1)),peak:x=>'Q '+M.slopeQ(x).toFixed(1),clean:x=>Math.round(x*100)+'%',level:x=>db(M.slopeMix(0,x)[0])};
 const show=k=>{const x=S[k];if(isS())return showS[k](x);
   if(k==='cut')return hz(M.cutoffHz(x));
@@ -202,17 +203,18 @@ const tog=(k,x,n)=>`<g class="t" id="k-${k}" data-t="${k}" transform="translate(
 const foot=(k,x,c,n)=>`<g id="led-${k}"><circle class="glow" cx="${x}" cy="886" r="48" fill="${c}"/><circle class="bulb" cx="${x}" cy="886" r="26" data-c="${c}" stroke="#060708" stroke-width="4"/><circle cx="${x-6}" cy="878" r="8" fill="#fff" opacity=".75"/></g><g class="fs" id="k-${k}" data-f="${k}" transform="translate(${x} 1046)" role="switch" tabindex="0" aria-label="${n} foot switch"><circle r="73" fill="#aab1b6"/><circle r="70" fill="none" stroke="#e8ebed" stroke-width="3"/><path d="M0-62L53-31V31L0 62L-53 31V-31Z" fill="#cfd4d7" stroke="#6f787f" stroke-width="2.5"/><g class="cap"><circle r="46" fill="#7d868d"/><circle r="41" fill="url(#dome)"/></g><circle class="ring" r="82"/><circle r="84" fill="transparent"/></g>`;
 const stops=a=>a.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
 // The Slope's faceplate, from its design page
-const knobS=([k,n,x,y,r])=>{const big=r>7,c=k==='level'||!big&&!['start','sweep','peak'].includes(k)?['#f2efe8','#fff']:big?['#ffcb05','#ffd945']:['#c8102e','#e0233f'];let t='';
-  for(let j=0;j<=10;j++){const a=(-150+30*j)*Math.PI/180,s=Math.sin(a),q=-Math.cos(a),i=big?9.4:7.7,o=big?10.7:8.8;t+=`M${(s*i).toFixed(2)} ${(q*i).toFixed(2)}L${(s*o).toFixed(2)} ${(q*o).toFixed(2)}`}
-  return`<g class="k" id="k-${k}" data-k="${k}" transform="translate(${x} ${y})" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"><circle r="${big?12:9.6}" fill="#262522"/><path d="${t}" stroke="#f2efe8" stroke-width=".45"/><ellipse cx=".9" cy="1.2" rx="${r+.4}" ry="${r+.4}" fill="#0008"/><circle class="ring" r="${r+.9}"/><circle r="${r}" fill="${c[0]}"/><circle r="${r*.77}" fill="${c[1]}"/><path class="mk" d="M0 ${.2-r}V-2" stroke="${c[0]==='#c8102e'?'#fff':'#161513'}" stroke-width="1.5"/><text y="${big?15:12.9}" font-size="4.1" font-weight="700" fill="#f2efe8" text-anchor="middle">${n.toUpperCase()}</text></g>`};
+const knobS=([k,n,x,y,r])=>{const big=r>7,c=big?['#ffcb05','#ffd945']:['start','sweep','peak'].includes(k)?['#c8102e','#e0233f']:k==='level'||k==='clean'?['#1f6fc4','#2f86e0']:['#f2efe8','#fff'],m=SMK[k];let t='';
+  for(let j=0;j<=10;j++){const a=(-150+30*j)*Math.PI/180,s=Math.sin(a),q=-Math.cos(a),i=big?8.6:7,o=big?9.7:8;t+=`M${(s*i).toFixed(2)} ${(q*i).toFixed(2)}L${(s*o).toFixed(2)} ${(q*o).toFixed(2)}`}
+  return`<g class="k" id="k-${k}" data-k="${k}" transform="translate(${x} ${y})" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"><circle r="${big?10.4:8.4}" fill="#262522"/><path d="${t}" stroke="#f2efe8" stroke-width=".45"/><ellipse cx=".9" cy="1.2" rx="${r+.35}" ry="${r+.35}" fill="#0008"/><circle class="ring" r="${r+.9}"/><circle r="${r}" fill="${c[0]}"/><circle r="${big?5.7:4.5}" fill="${c[1]}"/><path class="mk" d="M0 ${.25-r}V-2" stroke="${c[0]==='#c8102e'||c[0]==='#1f6fc4'?'#fff':'#161513'}" stroke-width="1.5"/><g fill="#f2efe8"><text y="${y<50?13:11.3}" font-size="3.72" font-weight="700" text-anchor="middle">${n.toUpperCase()}</text>${m?m.map((v,j)=>`<text x="${[-1,0,1][j]*(big?6:5.1)}" y="${j===1?(big?-10.5:-8.8):big?9:7.5}" font-size="2.92" font-weight="600" text-anchor="${['end','middle','start'][j]}">${v}</text>`).join(''):''}</g></g>`};
+const footS=(k,x,n)=>`<g class="fs" id="k-${k}" data-f="${k}" transform="translate(${x} 107)" role="switch" tabindex="0" aria-label="${n} foot switch"><circle r="8.6" fill="#555"/><path d="M0-9.2l8 4.6v9.2l-8 4.6l-8-4.6v-9.2Z" fill="url(#mt)"/><g class="cap"><circle r="5.6" fill="#d9d9d6" stroke="#777" stroke-width=".4"/></g><circle class="ring" r="10.4"/><circle r="13" fill="transparent"/></g>`;
+// A named frame round each group of knobs; the name sits in a gap of width g at its top
+const boxS=(n,x0,x1,y0,y1,g)=>{const m=(x0+x1)/2;return`<path d="M${m+g/2} ${y0}H${x1-2.5}a2.5 2.5 0 0 1 2.5 2.5V${y1-2.5}a2.5 2.5 0 0 1 -2.5 2.5H${x0+2.5}a2.5 2.5 0 0 1 -2.5 -2.5V${y0+2.5}a2.5 2.5 0 0 1 2.5 -2.5H${m-g/2}" fill="none" stroke="#f2efe8" stroke-width=".6"/><text x="${m}" y="${y0+1.45}" font-size="4.23">${n}</text>`};
 const faceS=()=>`<defs><linearGradient id="bx" x2="1" y2="1"><stop stop-color="#34322f"/><stop offset="1" stop-color="#1c1b19"/></linearGradient><linearGradient id="mt" x2="1" y2="1"><stop stop-color="#f4f4f2"/><stop offset="1" stop-color="#8d8d8a"/></linearGradient></defs>
 <path d="M3 124H148V6l4 4V126H8Z" opacity=".3"/><g fill="url(#mt)"><rect x="22" y="-7" width="13" height="8" rx="1"/><rect x="110" y="-7" width="13" height="8" rx="1"/><rect x="66" y="-6" width="13" height="7" rx="1"/></g>
-<rect width="145" height="121" rx="5" fill="url(#bx)"/><rect x=".9" y=".9" width="143.2" height="119.2" rx="4.2" fill="none" stroke="#ffffff22" stroke-width=".5"/>${KNS.map(knobS).join('')}
-<g font-size="3.5" font-weight="600" fill="#f2efe8" text-anchor="middle"><text x="28.5" y="8.5">OUT</text><text x="72.5" y="8.5">9-12V DC</text><text x="116.5" y="8.5">IN</text></g>
-<text x="8" y="108.5" font-size="11.5" font-weight="800" fill="#ffcb05" style="font-stretch:125%">SLOPE</text><text x="8.4" y="114" font-size="4" fill="#f2efe8">Bass envelope filter</text>
-<g class="fs" id="k-on" data-f="on" transform="translate(72.5 105)" role="switch" tabindex="0" aria-label="Foot switch"><circle r="8.6" fill="#555"/><path d="M0-9.2l8 4.6v9.2l-8 4.6l-8-4.6v-9.2Z" fill="url(#mt)"/><g class="cap"><circle r="5.6" fill="#d9d9d6" stroke="#777" stroke-width=".4"/></g><circle class="ring" r="10.4"/><circle r="13" fill="transparent"/></g>
-<g stroke="#999" stroke-width=".7"><circle id="led-on" cx="58" cy="88" r="2"/><circle id="led-gate" cx="87" cy="88" r="2" fill="#4a452f"/></g><g font-size="3.9" fill="#f2efe8" font-weight="600"><text x="54" y="89.3" text-anchor="end">ON</text><text x="91" y="89.3">GATE</text></g>
-<g class="t" id="k-mode" data-t="mode" transform="translate(107 105)" role="switch" tabindex="0" aria-label="Mode, filter"><rect class="ring" x="-6" y="-8" width="37" height="16" rx="2"/><rect x="-7" y="-9" width="39" height="19" fill="transparent"/><circle r="4" fill="url(#mt)"/><circle r="2.6" fill="#333"/><path class="bat" stroke="#e9e9e6" stroke-width="2.6" stroke-linecap="round"/><g font-size="3.9" font-weight="600"><text id="m-0" x="7" y="-2.4">VOLUME</text><text id="m-1" x="7" y="5.4">FILTER</text></g></g>
+<rect width="145" height="121" rx="5" fill="url(#bx)"/><rect x=".9" y=".9" width="143.2" height="119.2" rx="4.2" fill="none" stroke="#ffffff22" stroke-width=".5"/>
+<g font-weight="700" fill="#f2efe8" text-anchor="middle">${boxS('Envelope',6,114.5,22.4,53.3,21.6)}${boxS('Trigger',6,48.5,56.1,83.6,17.4)}${boxS('Filter',51,114.5,56.1,83.6,13.2)}${boxS('Mixer',117,139,22.4,83.6,13.9)}<g font-size="3.72"><text x="28.5" y="8.5">OUT</text><text x="72.5" y="8.5">9V DC</text><text x="116.5" y="8.5">IN</text><text x="36" y="93.3">ENVELOPE</text><text x="72.5" y="93.3">GATE</text><text x="109" y="93.3">FILTER</text></g><text x="72.5" y="113.8" font-size="3.7" font-weight="600">Bass envelope filter</text></g>
+<text x="72.5" y="107.9" font-size="11.5" font-weight="800" fill="#ffcb05" text-anchor="middle" style="font-stretch:125%">SLOPE</text>${KNS.map(knobS).join('')}
+<g stroke="#999" stroke-width=".7"><circle id="led-env" cx="36" cy="87.4" r="2"/><circle id="led-gate" cx="72.5" cy="87.4" r="2" fill="#3a3523"/><circle id="led-filt" cx="109" cy="87.4" r="2"/></g>${footS('env',36,'Envelope')}${footS('filt',109,'Filter')}
 <g id="tip" visibility="hidden" pointer-events="none" aria-hidden="true"><rect x="-88" y="-34" width="176" height="60" rx="10" fill="${L.tip[0]}"/><text text-anchor="middle" y="9" font-weight="700" font-size="38" fill="${L.tip[1]}"></text></g>`;
 function face(){
   const p=PD[S.pedal],e=$('pedal'),A=ART;L=p.look;e.setAttribute('viewBox',isS()?'-3 -9 157 136':'-20 -56 700 1296');e.setAttribute('aria-label',p.name+' pedal');for(const k of['ink','acc','box','ring'])e.style.setProperty('--p-'+k,L[k]);document.querySelector('main').dataset.pedal=S.pedal;$('pd-'+S.pedal).checked=true;if(isS()){e.innerHTML=faceS();return}
@@ -227,7 +229,7 @@ for(const id in PD)$('pd-'+id).onchange=()=>choose(id);
 const tip=k=>{const t=$('tip');if(!k){t.setAttribute('visibility','hidden');return}const q=KN.find(a=>a[0]===k),x=Math.max(90,Math.min(570,q[2]));t.setAttribute('transform',isS()?`translate(${Math.max(18,Math.min(127,q[2]))} ${q[3]-q[4]-8}) scale(.2)`:`translate(${x} ${q[3]-q[4]-36})`);t.querySelector('text').textContent=show(k);t.setAttribute('visibility','visible')};
 const TAB=[['Volume','volL','volH'],['Tone','toneL','toneH'],['Gain','gainL','gainH'],['Clip','clipL','clipH'],['Drive','lo','hi']];
 $('tab').innerHTML=TAB.map(r=>`<tr><th scope="row">${r[0]}</th><td id="v-${r[1]}"></td><td id="v-${r[2]}"></td></tr>`).join('')+['cut','blend'].map(k=>`<tr><th scope="row">${k==='cut'?'Cutoff':'Blend'}</th><td colspan="2" id="v-${k}"></td></tr>`).join('');
-$('stab').innerHTML=[['mode','Mode'],['start','Rests at'],['sweep','Opens'],['peak','Resonance'],['atk','Attack'],['dec','Decay'],['sus','Sustain'],['rel','Release'],['sens','Gate opens at'],['retrig','New note needs'],['clean','Clean'],['level','Level']].map(([k,n])=>`<div><dt>${n}</dt><dd id="v-${k}"></dd></div>`).join('');
+$('stab').innerHTML=[['mode','Mode'],['start','Rests at'],['sweep','Opens'],['peak','Resonance'],['atk','Attack'],['dec','Decay'],['sus','Sustain'],['rel','Release'],['sens','Gate opens at'],['retrig','New note needs'],['clean','Dry'],['level','Wet']].map(([k,n])=>`<div><dt>${n}</dt><dd id="v-${k}"></dd></div>`).join('');
 function draw(){
   preOn();odStats();for(const [k] of KN){const e=$('k-'+k),s=show(k);e.querySelector('.mk').setAttribute('transform',`rotate(${-150+300*S[k]})`);e.setAttribute('aria-valuenow',Math.round(S[k]*100));e.setAttribute('aria-valuetext',s);$('v-'+k).textContent=s}
   if(isS())drawS();else{
@@ -242,17 +244,19 @@ function draw(){
   $('go').textContent=running?'Stop':'Start';$('go').classList.toggle('on',running);if(listed!==(running?cur?.clip:0)){listed=running?cur?.clip:0;list()}}
 let listed=0;
 function drawS(){
-  const f=S.mode;$('k-mode').querySelector('.bat').setAttribute('d',f?'M0 0V6':'M0 0V-6');$('k-mode').setAttribute('aria-checked',!!f);for(const i of[0,1])$('m-'+i).setAttribute('fill',i===f?'#ffcb05':'#a09c94');
-  $('led-on').setAttribute('fill',S.on?'#ff2a2a':'#3a1414');$('k-on').setAttribute('aria-checked',!!S.on);$('v-mode').textContent=f?'Filter':'Volume';if(!f)for(const k of['start','sweep','peak'])$('v-'+k).textContent='Filter only';
+  const f=S.mode;for(const[k,m,c]of[['env',0,'#ff2a2a'],['filt',1,'#35e06a']]){const on=!!S.on&&f===m;$('led-'+k).setAttribute('fill',on?c:'#3a2f2d');$('k-'+k).setAttribute('aria-checked',on)}
+  $('v-mode').textContent=!S.on?'Bypass':f?'Filter':'Envelope';if(!f)for(const k of['start','sweep','peak'])$('v-'+k).textContent='Filter only';
   $('svk').textContent=f?'Filter cutoff':'Volume';dirty=1}
 const change=()=>{draw();push();save()};
+// The Slope has a foot switch for each mode: pressing the lit one bypasses the pedal, and the other one takes over
+const stomp=k=>{if(isS()){const m=+(k==='filt');if(S.on&&S.mode===m)S.on=0;else{S.mode=m;S.on=1}}else S[k]^=1;change()};
 const setK=(k,v)=>{S[k]=Math.min(1,Math.max(0,v));change()};
 let drag=null;const P=$('pedal');
 P.addEventListener('pointerdown',e=>{
   const k=e.target.closest('.k'),t=e.target.closest('.t'),f=e.target.closest('.fs');
   if(k){drag={k:k.dataset.k,y:e.clientY,x:e.clientX};k.setPointerCapture(e.pointerId);k.focus({focusVisible:false});tip(drag.k);e.preventDefault()}
-  else if(t){const r=t.getBoundingClientRect(),q=(e.clientY-r.top)/r.height;if(t.dataset.t==='mode')S.mode^=1;else S[t.dataset.t]=q<.36?0:q>.64?2:1;change()}
-  else if(f){f.classList.add('dn');S[f.dataset.f]^=1;change()}});
+  else if(t){const r=t.getBoundingClientRect(),q=(e.clientY-r.top)/r.height;S[t.dataset.t]=q<.36?0:q>.64?2:1;change()}
+  else if(f){f.classList.add('dn');stomp(f.dataset.f)}});
 P.addEventListener('pointermove',e=>{if(!drag)return;const d=(drag.y-e.clientY)+(e.clientX-drag.x);drag.y=e.clientY;drag.x=e.clientX;setK(drag.k,S[drag.k]+d/(e.shiftKey?1200:220));tip(drag.k)});
 const drop=()=>{if(drag){drag=null;tip()}for(const f of P.querySelectorAll('.dn'))f.classList.remove('dn')};for(const n of['pointerup','pointercancel'])addEventListener(n,drop);
 P.addEventListener('dblclick',e=>{const k=e.target.closest('.k');if(k)setK(k.dataset.k,DEF[k.dataset.k])});
@@ -260,11 +264,10 @@ let tipT;P.addEventListener('wheel',e=>{const k=e.target.closest('.k');if(!k||do
 P.addEventListener('keydown',e=>{const k=e.target.closest('.k'),t=e.target.closest('.t'),f=e.target.closest('.fs');
   const u={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];
   if(k&&(u||e.key==='Home'||e.key==='End')){setK(k.dataset.k,u?S[k.dataset.k]+u*.01:e.key==='End'?1:0);e.preventDefault()}
-  else if(t?.dataset.t==='mode'){if(u||e.key===' '||e.key==='Enter'){if(!e.repeat){S.mode=u?+(u<0):S.mode^1;change()}e.preventDefault()}}
   else if(t&&u){S[t.dataset.t]=Math.max(0,Math.min(2,S[t.dataset.t]-Math.sign(u)));change();e.preventDefault()}
-  else if(f&&(e.key===' '||e.key==='Enter')){if(!e.repeat){S[f.dataset.f]^=1;change()}e.preventDefault()}});
+  else if(f&&(e.key===' '||e.key==='Enter')){if(!e.repeat)stomp(f.dataset.f);e.preventDefault()}});
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/SELECT/.test(e.target.tagName)||e.target.type==='text')return;
-  if(isS()&&(e.key==='1'||e.key==='2')){S[e.key==='1'?'on':'mode']^=1;change()}else if(e.key==='1'||e.key==='2'){S[e.key==='1'?'lo':'hi']^=1;change()}else if(e.key==='m'||e.key==='M'){mute=!mute;change()}else if(e.key==='r'||e.key==='R')$('rec').click()});
+  if(e.key==='1'||e.key==='2')stomp((isS()?['env','filt']:['lo','hi'])[e.key-1]);else if(e.key==='m'||e.key==='M'){mute=!mute;change()}else if(e.key==='r'||e.key==='R')$('rec').click()});
 
 const cat=()=>S.cat<PRE.length?S.cat:ALL,shown=()=>cat()===ALL?PRE.flatMap(c=>c[1]):PRE[cat()][1];
 const dio=c=>S.dio[c][S[c==='lo'?'clipL':'clipH']],posn=c=>c==='lo'?'clipL':'clipH',side=c=>c==='lo'?'Low':'High';let dmAt='';
@@ -565,10 +568,10 @@ function svPaint(){
   const i=svH<0?-1:Math.round((L+svH*(w-L)-x0)/dx),a=A[i];if(a){c.strokeStyle=pal['--ink'];c.lineWidth=1;c.beginPath();c.moveTo(x0+i*dx,0);c.lineTo(x0+i*dx,b);c.stroke()}
   const val=q=>f?hz(q[2]):dbv(q[3]);
   put('svr',a?`${running?((A.length-1-i)*.008).toFixed(1)+' s ago':(i*.008).toFixed(1)+' s'}: ${a[4]<0?'bypassed':`gate ${a[4]?'open':'closed'}, ${f?'cutoff':'volume'} ${val(a)}`}. In ${dbv(a[0])}, out ${dbv(a[1])}.`
-    :!S.on?'Bypassed: your signal goes straight through. Press the foot switch to turn it on.':running?'Dotted lines mark each new note the pedal caught.':'Four example notes with these knobs. Press Start to see your own playing.');
+    :!S.on?'Bypassed: your signal goes straight through. Press either foot switch to turn it on.':running?'Dotted lines mark each new note the pedal caught.':'Four example notes with these knobs. Press Start to see your own playing.');
   put('sg',!S.on?'Bypassed':!last?'–':last[4]>0?'Open':'Closed');put('sg2',`Opens above ${showS.sens(S.sens)}`);put('sct',f?'Cutoff':'Volume');put('sc',!S.on||!last||last[4]<0?'–':val(last));put('sc2',f?`${hz(cutAt(0))} to ${hz(cutAt(1))}`:`Peaks at ${dbv(M.slopeVca(1))}`);
   srPaint(last)}
-const led=()=>{const v=running&&hist.at(-1)?.[4]>0?'#ffd84a':'#4a452f',e=$('led-gate');if(e.getAttribute('fill')!==v)e.setAttribute('fill',v)};let fin,fout;
+const led=()=>{const v=running&&hist.at(-1)?.[4]>0?'#ffd84a':'#3a3523',e=$('led-gate');if(e.getAttribute('fill')!==v)e.setAttribute('fill',v)};let fin,fout;
 function srPaint(last){
   const z=fit2(sr,rx);if(!z)return;const[w,h]=z,c=rx,L=34,b=h-20,f0=30,f1=16000,T=15,B=-45,X=f=>L+Math.log(f/f0)/Math.log(f1/f0)*(w-L),Y=v=>(T-Math.max(B,Math.min(T,v)))/(T-B)*b,F=x=>f0*(f1/f0)**((x-L)/(w-L));
   c.lineWidth=1;c.strokeStyle=pal['--line'];c.fillStyle=pal['--mut'];c.textAlign='center';for(const[f,t]of[[100,'100 Hz'],[300,'300'],[1000,'1 kHz'],[3000,'3 k'],[10000,'10 k']]){const x=X(f);c.beginPath();c.moveTo(x,0);c.lineTo(x,b);c.stroke();c.fillText(t,x,h-5)}
