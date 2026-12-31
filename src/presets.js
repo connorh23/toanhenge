@@ -79,7 +79,7 @@ PRESETS.slope=[
   sl('Synth pluck','Instant, wide sweep from very dark',0,.5,.15,.35,.65,.95,.12,.8,.45,0,1),
   sl('Slow open','Each note brightens as it rings',.8,.5,.85,.5,.7,.6,.1,.75,.4,.15,1),
   sl('Dark and round','A small, soft movement down low',.1,.3,.5,.4,.65,.8,.35,.25,.1,0,1)]],
- ['Volume',[
+ ['Envelope',[
   sl('Volume swell','Notes fade in with no pick attack',.65,.5,.9,.45,.65,.9,.3,.68,.6,0,0),
   sl('Tight stab','Cuts every note short',0,.36,.05,.15,.6,.95,.3,.68,.6,.1,0)]]];
 return PRESETS}
