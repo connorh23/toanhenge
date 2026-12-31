@@ -16,6 +16,10 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#src-riff').check({force:true});
   await page.locator('#go').click();
   await moving('mi');await moving('mo');
+  // The bass line takes over from the guitar riff while it plays
+  await page.locator('#riff-bass').check({force:true});
+  await page.waitForFunction(()=>document.getElementById('msg').textContent.startsWith('Playing the funky bass line'),null,{timeout:15000});
+  await page.waitForTimeout(500);await moving('mi');await moving('mo');
   await page.locator('#pre button').first().click();
   await moving('mo');
   assert.equal(await page.locator('#pre button').first().getAttribute('aria-pressed'),'true');
@@ -32,7 +36,7 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#pd-henge').check({force:true});assert.equal(await knob(),was);
   await page.locator('#pd-cairn').check({force:true});assert.equal(await knob(),'100');
   await page.waitForTimeout(400);await page.reload();
-  assert.equal(await face(),'Toancairn pedal');assert.equal(await knob(),'100');
+  assert.equal(await face(),'Toancairn pedal');assert.equal(await knob(),'100');assert.ok(await page.locator('#riff-bass').isChecked());
   // The Slope has its own graphs in place of the drives' ones
   await page.locator('#pd-slope').check({force:true});assert.equal(await face(),'Slope pedal');
   assert.ok(await page.locator('#sv').isVisible());assert.ok(!await page.locator('#ov').isVisible());

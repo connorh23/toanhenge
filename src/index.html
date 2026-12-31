@@ -33,7 +33,7 @@ select{width:100%;font-size:16px}button:hover{border-color:var(--ink)}:focus-vis
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);padding:4px;border-radius:10px;border:0;margin:0 0 14px}
 .seg label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:7px;font-weight:600;text-align:center;cursor:pointer;line-height:1.15;padding:4px}
 .seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--ink);color:var(--bg)}.seg label:has(:focus-visible){outline:3px solid var(--act);outline-offset:2px}
-.src{margin-bottom:14px}.src[hidden]{display:none}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.pair label,.f{display:block;font-size:14px;font-weight:600}.pair select{margin-top:4px;font-weight:400}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}.src{margin-bottom:14px}.src[hidden]{display:none}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.pair label,.f{display:block;font-size:14px;font-weight:600}.pair select{margin-top:4px;font-weight:400}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}#hp{flex:1 1 120px}.box:has(#s-live[hidden]) #hp,.row:has(.bad) #hp{display:none}/* routine status is for screen readers only; problems show */#msg.bad{flex:1 1 200px;font-size:15px;color:var(--bad);font-weight:500}#msg:not(.bad){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.rec span{font-variant-numeric:tabular-nums;min-width:52px;text-align:left}
 .box{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--act)}input[type=file]{font:inherit;max-width:100%;min-height:44px}
@@ -84,10 +84,10 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <main>
 <div class="play">
 <h1 class="vh">Play the Toanhenge</h1>
-<div class="tabs"><fieldset class="seg" aria-label="Sound source"><label><input type="radio" name="src" id="src-live" value="live" checked>Live input</label><label><input type="radio" name="src" id="src-file" value="file">Audio file</label><label><input type="radio" name="src" id="src-riff" value="riff">Demo riff</label><label><input type="radio" name="src" id="src-clip" value="clip">My clips</label></fieldset><button id="help" popovertarget="about">Help</button></div>
+<div class="tabs"><fieldset class="seg" aria-label="Sound source"><label><input type="radio" name="src" id="src-live" value="live" checked>Live input</label><label><input type="radio" name="src" id="src-file" value="file">Audio file</label><label><input type="radio" name="src" id="src-riff" value="riff">Demo riffs</label><label><input type="radio" name="src" id="src-clip" value="clip">My clips</label></fieldset><button id="help" popovertarget="about">Help</button></div>
 <div class="box"><div class="src" id="s-live"><div class="pair"><label>Input device<select id="dev"><option value="">Default input</option></select></label><label>Channel<select id="chan"><option value="both">Both, mixed</option><option value="0">Input 1, left</option><option value="1">Input 2, right</option></select></label><label>Buffer<select id="buf"><option value="low">Lowest delay</option><option value="safe">Steadier, more delay</option></select></label></div><div class="side"><button id="probe">Measure real delay</button><p class="sm" id="dly" role="status">Wired headphones on the guitar’s interface give the least delay. Bluetooth adds a lot.</p></div></div>
 <div class="src" id="s-file" hidden><label class="f">Choose a dry guitar or bass recording<br><input type="file" id="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a"></label><p class="sm">It loops, and stays on this computer.</p></div>
-<div class="src" id="s-riff" hidden><p class="sm">A computer-made guitar part, so you can try the controls with nothing plugged in.</p></div>
+<div class="src" id="s-riff" hidden><fieldset class="seg two" aria-label="Demo riff"><label><input type="radio" name="riff" id="riff-guitar" checked>Guitar riff</label><label><input type="radio" name="riff" id="riff-bass">Funky bass</label></fieldset><p class="sm">Computer-made parts, so you can try the controls with nothing plugged in.</p></div>
 <div class="src" id="s-clip" hidden><p class="sm" id="noclip">Nothing recorded yet. Press Record, play something, then press it again to hear it loop.</p><div id="clips" role="group" aria-label="Clips"></div>
 <div id="ed"><div class="side"><input type="text" id="cname" maxlength="40" aria-label="Clip name"><span class="sm" id="clen"></span><button id="tidy">Trim silence</button><button id="cdel">Delete</button></div><canvas id="wv" role="img" aria-label="Waveform of the selected clip with its loop points"></canvas><div class="pair lp"><label>Loop start <output id="o-ls"></output><input type="range" id="ls" min="0" max="1" step="0.001"></label><label>Loop end <output id="o-le"></output><input type="range" id="le" min="0" max="1" step="0.001"></label></div></div></div>
 <div class="row"><button class="go" id="go">Start</button><button class="rec" id="rec" aria-pressed="false"><i></i><span>Record</span></button><p class="sm" id="hp">Use headphones: speakers can feed back.</p><p id="msg" role="status"></p></div>
@@ -166,7 +166,8 @@ for(const k in PD)Object.assign(PD[k].DEF,{lo:1,hi:1,clipL:1,clipH:1});
 PD.slope={name:'Slope',CL:{},DEF:{atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:1,mode:1,on:1},look:{ink:'#f2efe8',acc:'#ffcb05',box:'#262522',ring:'#62c0ff',tip:['#fff','#17130d']}};
 // Alternatives named in the design overview for the Toanhenge's fitted diodes; the variants have none listed
 const REC={lo:[['red','grn','blu','mos','none'],['sil','same','s1m','b46'],['s1m2','sil2','red2','s1m']],hi:[['grn','red','blu'],['sil','same','s1m','b46'],['b46','ge','b41','b54','ss14']]};
-const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,...PD.slope.DEF,src:'live',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
+const RIFFS={guitar:['the demo riff',c=>riff(c)],bass:['the funky bass line',c=>funk(c)]}; // name, and what makes it
+const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,...PD.slope.DEF,src:'live',riff:'guitar',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
 const PRESETS=makePresets(M);for(const k in PD)for(const c of PRESETS[k])for(const p of c[1])p[2]={...PD[k].DEF,...p[2]};
 let CL,DEF,FIT,PRE; // of the pedal in use
 const fit=id=>{const s=M.PEDALS[id]?.sets||{lo:[],hi:[]};return{lo:[...s.lo],hi:[...s.hi]}};
@@ -176,7 +177,7 @@ const sane=(d,id)=>{const o={},D=PD[id].DEF,f=fit(id);for(const k in D){const v=
   for(const c in f)f[c]=f[c].map((q,i)=>Object.hasOwn(DN,d?.dio?.[c]?.[i])?d.dio[c][i]:q);o.dio=f;return o};
 const load=d=>{if(!d||typeof d!=='object')return;if(d.v!==6&&typeof d.blend==='number')d={...d,v:6,blend:Math.max(1/3,d.blend)}; // before v0.6, Split was the bottom of the knob
   for(const k in S){if(k==='trim'){for(const t in S.trim)if(isFinite(d.trim?.[t]))S.trim[t]=+d.trim[t]}else if(d[k]!==null&&typeof d[k]===typeof S[k])S[k]=d[k]}
-  own(Object.hasOwn(PD,S.pedal)?S.pedal:'henge');Object.assign(S,sane(S,S.pedal));if(!['live','file','riff','clip'].includes(S.src))S.src='live';S.cat=[0,1,2,3,4,5].includes(S.cat)?S.cat:1};
+  own(Object.hasOwn(PD,S.pedal)?S.pedal:'henge');Object.assign(S,sane(S,S.pedal));if(!['live','file','riff','clip'].includes(S.src))S.src='live';if(!Object.hasOwn(RIFFS,S.riff))S.riff='guitar';S.cat=[0,1,2,3,4,5].includes(S.cat)?S.cat:1};
 own('henge');S.dio=fit('henge');
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},200);window.claude?.hot?.snapshot?.(()=>S)};
@@ -236,7 +237,7 @@ function draw(){
   $('trim').value=S.trim[S.src];$('cab').checked=!!S.cab;$('chan').value=S.chan;$('buf').value=S.buf;
   const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' dB';$('o-trim').textContent=sg(S.trim[S.src]);
   $('mute').setAttribute('aria-pressed',mute);$('mute').textContent=mute?'Unmute':'Mute';
-  $('src-'+S.src).checked=true;for(const s of['live','file','riff','clip'])$('s-'+s).hidden=s!==S.src;
+  $('src-'+S.src).checked=$('riff-'+S.riff).checked=true;for(const s of['live','file','riff','clip'])$('s-'+s).hidden=s!==S.src;
   $('rec').classList.toggle('on',!!rec);$('rec').setAttribute('aria-pressed',!!rec);if(!rec)$('rec').lastChild.textContent='Record';
   $('go').textContent=running?'Stop':'Start';$('go').classList.toggle('on',running);if(listed!==(running?cur?.clip:0)){listed=running?cur?.clip:0;list()}}
 let listed=0;
@@ -284,7 +285,7 @@ const preOn=()=>shown().forEach((p,i)=>$('pre').children[i]?.setAttribute('aria-
 $('pre').onclick=e=>{const b=e.target.closest('button');if(b){Object.assign(S,shown()[b.dataset.i][2]);change()}};
 
 /* Audio */
-let rec=null,clips=[],ctx,node,trim,ana,inA,inF,tapF,core,running=false,mute=false,cur=null,fileBuf=null,fileName='',riffBuf=null,job=0,cal=null;
+let rec=null,clips=[],ctx,node,trim,ana,inA,inF,tapF,core,running=false,mute=false,cur=null,fileBuf=null,fileName='',riffBuf={},job=0,cal=null;
 const params=()=>{const o={};for(const k in DEF)o[k]=S[k];if(isS())return{...o,pedal:'slope',out:0,cab:S.cab,mute:mute?1:0};return{...o,pedal:S.pedal,dL:dio('lo'),dH:dio('hi'),out:0,cab:S.cab,mute:mute?1:0}};
 function push(){if(!node)return;core?core.set(params()):node.port.postMessage(params());trim.gain.setTargetAtTime(10**(S.trim[S.src]/20),ctx.currentTime,.01)}
 // An iPhone's silent switch mutes page audio unless the page says it is a player. A player can't use the microphone, so live input goes back to the default.
@@ -341,10 +342,10 @@ async function start(){
     if(S.src==='live')c=await live(my);
     else if(S.src==='file')c=loop(fileBuf);
     else if(S.src==='clip')c=playClip();
-    else c=loop(riffBuf||=riff(ctx));
+    else c=loop(riffBuf[S.riff]||=RIFFS[S.riff][1](ctx));
     if(!c)return;if(my!==job){c.stop();return}
     cur=c;running=true;push();draw();
-    say(S.src==='live'?`Live: ${c.name}.`:S.src==='file'?`Playing ${fileName}, looped.`:S.src==='clip'?`Looping ${clipNow().name}. Turn the knobs to hear it change.`:'Playing the demo riff, looped.');
+    say(S.src==='live'?`Live: ${c.name}.`:S.src==='file'?`Playing ${fileName}, looped.`:S.src==='clip'?`Looping ${clipNow().name}. Turn the knobs to hear it change.`:`Playing ${RIFFS[S.riff][0]}, looped.`);
     drops=null;if(c.name){delay();setTimeout(()=>cur===c&&delay(),1500)}
   }catch(e){if(my!==job)return;halt();const n=e?.name;console.warn(e);
     say(n==='NotAllowedError'||n==='SecurityError'?'The input is blocked. Allow the microphone for this page in your browser, then press Start again. The file and demo riff work without it.'
@@ -461,8 +462,25 @@ function riff(ctx){
   chord(8,[0,7,12,15,19,24],1.9,.42);[12,15,19,24,19,15].forEach((n,i)=>pluck(10+i/3,n,1.2,.6));
   chord(12,[8,15,20,24],1.4,.5);chord(13.5,[10,17,22,26],1.4,.5);[22,24,27,24].forEach((n,i)=>pluck(15+i/4,n,.6,.62));
   let m=0;for(const v of y)m=Math.max(m,Math.abs(v));for(let i=0;i<len;i++)y[i]*=.35/m;return buf}
+/* Funky bass: one string at a time in E, on a lightly swung sixteenth-note grid. No drums, so the pedal hears a dry bass */
+function funk(ctx){
+  const fs=ctx.sampleRate,six=60/100/4,len=Math.round(fs*six*64),buf=ctx.createBuffer(1,len,fs),y=buf.getChannelData(0);
+  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/1073741823.5-1,lpf=hz=>Math.exp(-2*Math.PI*hz/fs);
+  const FINGER={g:.8,pick:.24,tone:1500,loss:4200,ring:5,noise:.05},POP={g:.85,pick:.12,tone:4500,loss:6500,ring:3,noise:.12},GHOST={g:.5,pick:.2,tone:1100,loss:700,ring:.09,noise:.6};
+  const note=(at,n,d,v)=>{
+    const f=41.203*2**(n/12),a=lpf(v.loss),T=fs/f-a/(1-a),N=Math.floor(T),fr=T-N,L=new Float64Array(N+1),t=lpf(v.tone),dec=10**(-3/(v.ring*f)); // the loss filter's own delay comes off the string's length
+    let lp=0;for(let k=0;k<2*(N+1);k++){const i=k%(N+1);lp+=((i<N*v.pick?1:0)-v.pick+(k>N?v.noise*rnd():0)-lp)*(1-t);L[i]=lp} // a pluck, as a pickup hears it; the second lap joins the ends
+    const n0=Math.round((at+(at%2?.14:0))*six*fs),end=d*six*fs,off=Math.exp(-1/(.009*fs)),on=.0015*fs;let p=0,z=0,k=1;
+    for(let i=0;i<end+.06*fs;i++){const q=(p+1)%(N+1),x=L[p]*(1-fr)+L[q]*fr;if(i>end)k*=off;y[(n0+i)%len]+=x*v.g*k*Math.min(1,i/on);z+=(x-z)*(1-a);L[p]=z*dec;p=q}};
+  // Each bar: [sixteenth, semitones above low E, length], x for a muted note, and a fourth entry marks a pop
+  const x='x',A=[[0,0,2.6],[3,x],[4,12,.8,1],[6,10,.8],[7,12,1.6],[9,x],[10,3,.8],[11,4,1.5],[13,7,.8],[14,10,.9],[15,x]];
+  const bars=[A,[[0,0,2.6],[3,x],[4,12,.8,1],[6,x],[7,0,.8],[8,5,1.7],[10,6,.8],[11,7,1.7],[13,x],[14,10,.8,1],[15,7,.8]],
+    A,[[0,5,2.6],[3,x],[4,17,.8,1],[6,15,.8],[7,17,1.4],[9,x],[10,3,.8],[11,4,.9],[12,7,.8],[13,10,.8],[14,12,1.3,1]]];
+  bars.forEach((b,i)=>b.forEach(([s,n,d,pop])=>n===x?note(i*16+s,7,.35,GHOST):note(i*16+s,n,d,pop?POP:FINGER)));
+  let m=0;for(const v of y)m=Math.max(m,Math.abs(v));for(let i=0;i<len;i++)y[i]*=.35/m;return buf}
 
 /* Controls */
+for(const k in RIFFS)$('riff-'+k).onchange=()=>{S.riff=k;save();if(running)start();else draw()};
 $('go').onclick=()=>running?halt('Stopped.'):start();
 for(const s of['live','file','riff','clip'])$('src-'+s).onchange=()=>{S.src=s;save();if(running)start();else{draw();say(s==='file'&&!fileBuf?'Choose a file, then press Start.':s==='clip'&&!clips.length?'':'Ready when you are.')}wave()};
 $('dev').onchange=e=>{S.dev=e.target.value;save();if(running)start()};$('chan').onchange=e=>{S.chan=e.target.value;save();if(running)start()};
