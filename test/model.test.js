@@ -12,14 +12,15 @@ const sine=(f,a,n)=>Float32Array.from({length:n},(_,i)=>a*Math.sin(TAU*f*i/FS));
 const clean=(p,f)=>db(level(run({...BASE,lo:0,hi:0,force:1,...p},sine(f,.05,FS*1.5)),f,FS/2)/.05);
 
 test('cutoff knob covers the design range',()=>{
-  near(M.cutoffHz(0),100,2,'minimum Hz');near(M.cutoffHz(.5),480,5,'middle Hz');near(M.cutoffHz(1),3165,30,'maximum Hz')});
+  near(M.cutoffHz(0),100,2,'minimum Hz');near(M.cutoffHz(.5),480,5,'middle Hz');near(M.cutoffHz(1),3165,30,'maximum Hz');
+  near(M.cutoffHz(0,M.PEDALS.bedrock),47,1,'Bedrock minimum Hz');near(M.cutoffHz(1,M.PEDALS.bedrock),1490,20,'Bedrock maximum Hz')});
 
 test('clean bands sum almost flat at Split and Full, and leave a gap at Gap',()=>{
   for(const blend of[1/3,1])for(const f of[60,480,3000,10000])near(clean({blend},f),-.6,.6,`blend ${blend.toFixed(2)} at ${f} Hz, dB`);
   near(clean({blend:0},480),-8.2,.3,'Gap at the cutoff, dB')});
 
-test('drive gain spans 21 to 41 dB, 27 to 48 on the Toantomb and 15 to 35 on the Toancairn',()=>{
-  for(const[pedal,min,max]of[['henge',20.7,41],['tomb',27,47.5],['cairn',15,34.8]])for(const[ch,f]of[['lo',700],['hi',1500]])for(const[g,want]of[[0,min],[1,max]]){
+test('drive gain spans 21 to 41 dB, 27 to 48 on the Tombstone, 15 to 35 on the Cairns, and 15 to 35 then 21 to 41 on the Bedrock',()=>{
+  for(const[pedal,min,max]of[['henge',20.7,41],['tomb',27,47.5],['cairn',15,34.8],['bedrock']])for(const[ch,f]of[['lo',700],['hi',1500]])for(const[g,want]of min?[[0,min],[1,max]]:ch==='lo'?[[0,15],[1,34.8]]:[[0,20.7],[1,41]]){
     const c=new M.Core(FS);c.set({pedal,gainL:g,gainH:g,toneL:1,toneH:1,dL:'none',dH:'none'});c.snap(); // no diodes: a Schottky leaks enough to trim the gain
     const n=c.f*1.25|0,from=n-c.f;let a=0,b=0;
     for(let k=0;k<n;k++){const v=c[ch].run(1e-4*Math.sin(TAU*f*k/c.f));if(k>=from){a+=v*Math.cos(TAU*f*k/c.f);b+=v*Math.sin(TAU*f*k/c.f)}}
@@ -33,18 +34,18 @@ test('output stays finite and bounded under loud noise and random switching',()=
   let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647; // fixed sequence, so a failure repeats
   const c=new M.Core(44100),x=new Float32Array(128),y=new Float32Array(128);
   for(let b=0;b<8000;b++){
-    if(b%20===0)c.set({pedal:['henge','tomb','cairn','slope'][rnd()*4|0],atk:rnd(),dec:rnd(),sus:rnd(),rel:rnd(),sens:rnd(),retrig:rnd(),start:rnd(),sweep:rnd(),peak:rnd(),clean:rnd(),level:rnd(),mode:rnd()>.5?1:0,on:rnd()>.2?1:0,lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
+    if(b%20===0)c.set({pedal:['henge','tomb','cairn','bedrock','slope'][rnd()*5|0],atk:rnd(),dec:rnd(),sus:rnd(),rel:rnd(),sens:rnd(),retrig:rnd(),start:rnd(),sweep:rnd(),peak:rnd(),clean:rnd(),level:rnd(),mode:rnd()>.5?1:0,on:rnd()>.2?1:0,lo:rnd()>.5?1:0,hi:rnd()>.5?1:0,clipL:rnd()*3|0,clipH:rnd()*3|0,gainL:rnd(),gainH:rnd(),cut:rnd(),blend:rnd(),volL:rnd(),toneH:rnd()});
     for(let k=0;k<128;k++)x[k]=(rnd()*2-1)*(b%7<3?8:.2);
     c.process(x,y,128);for(const v of y)assert.ok(Number.isFinite(v)&&Math.abs(v)<=1,`block ${b}: ${v}`)}});
 
 test('the overdrive window agrees with the audio model',()=>{
   const tones=[[82,1],[196,.7],[392,.5],[790,.3],[1570,.15],[3130,.08],[6270,.04]],n=FS*2;
-  for(const[name,q,a,tol]of[['quiet',{},.0003,.6],['quiet gap',{blend:0},.0003,.6],['loud',{},.12,1.2],['loud LEDs',{clipL:0,clipH:0,gainL:.8,gainH:.8},.15,1.2],['quiet Toantomb',{pedal:'tomb'},.0001,.6],['loud Toantomb',{pedal:'tomb'},.12,1.2],['quiet Toancairn',{pedal:'cairn'},.0003,.6],['loud Toancairn',{pedal:'cairn'},.12,1.2]]){
+  for(const[name,q,a,tol]of[['quiet',{},.0003,.6],['quiet gap',{blend:0},.0003,.6],['loud',{},.12,1.2],['loud LEDs',{clipL:0,clipH:0,gainL:.8,gainH:.8},.15,1.2],['quiet Tombstone',{pedal:'tomb'},.0001,.6],['loud Tombstone',{pedal:'tomb'},.12,1.2],['quiet Cairns',{pedal:'cairn'},.0003,.6],['loud Cairns',{pedal:'cairn'},.12,1.2],['quiet Bedrock',{pedal:'bedrock'},.0003,.6],['loud Bedrock',{pedal:'bedrock'},.12,1.2]]){
     const p={...BASE,...q},x=new Float32Array(n);for(let i=0;i<n;i++)for(const[f,g]of tones)x[i]+=a*g*Math.sin(TAU*f*i/FS+f);
     const y=run(p,x,-20),k=meter();let r;for(let j=0;j<12;j++)r=k.run({x:x.subarray(FS+j*3000,FS+j*3000+k.LEN),fs:FS,p});
     for(const[f]of tones){const b=Math.round(3*Math.log2(f/50)),shown=db(k.gains(f,p,{lo:r.lo?.b[b],hi:r.hi?.b[b]}).out);near(shown,+db(level(y,f,FS)*10/level(x,f,FS)).toFixed(2),tol,`${name} at ${f} Hz, dB`)}}});
 
-test('the variants clip as the design describes: Toantomb first, Toancairn last',()=>{
+test('the variants clip as the design describes: Tombstone first, Cairns last',()=>{
   const thd=(pedal,ch,clip,a)=>{const f=ch==='lo'?110:1000,c=new M.Core(FS);c.set({pedal,gainL:.35,gainH:.35,clipL:clip,clipH:clip});c.snap();
     const d=c[ch],F=c.f,n=F/10,y=[];for(let k=0;k<n*3;k++){const v=a*Math.sin(TAU*f*k/F);d.run(v);if(k>=n*2)y.push(v+d.vf)}
     const h=m=>{let x=0,z=0;for(let k=0;k<n;k++){x+=y[k]*Math.cos(TAU*f*m*k/F);z+=y[k]*Math.sin(TAU*f*m*k/F)}return Math.hypot(x,z)};let t=0;for(let m=2;m<12;m++)t+=h(m)**2;return 100*Math.sqrt(t)/h(1)};
@@ -88,3 +89,12 @@ test('the Slope attack takes as long as its knob says',()=>{
 
 test('the Slope in bypass passes the input untouched',()=>{
   const x=notes([.1],[110],2),{y,rows}=slope({on:0},x);for(let i=0;i<x.length;i++)assert.ok(Math.abs(y[i]-x[i])<1e-6);assert.ok(rows.every(r=>r[4]===-1))});
+
+test('the Bedrock clips as the design describes and keeps the low B',()=>{
+  const thd=(ch,clip,a)=>{const f=ch==='lo'?50:400,c=new M.Core(FS);c.set({pedal:'bedrock',gainL:.35,gainH:.35,clipL:clip,clipH:clip});c.snap();
+    const d=c[ch],F=c.f,n=F/10,y=[];for(let k=0;k<n*3;k++){const v=a*Math.sin(TAU*f*k/F);d.run(v);if(k>=n*2)y.push(v+d.vf)}
+    const h=m=>{let x=0,z=0;for(let k=0;k<n;k++){x+=y[k]*Math.cos(TAU*f*m*k/F);z+=y[k]*Math.sin(TAU*f*m*k/F)}return Math.hypot(x,z)};let t=0;for(let m=2;m<12;m++)t+=h(m)**2;return 100*Math.sqrt(t)/h(1)};
+  // Harmonic distortion in %, light and hard pick, from the design's sound sheet, with Gain at .35 for its 60%. The model's High drive runs a little hotter.
+  for(const[ch,clip,light,hard,tol]of[['lo',0,0,15,4],['lo',1,0,20,4],['lo',2,10,21,4],['hi',0,0,18,8],['hi',1,0,22,8],['hi',2,9,26,8]]){
+    near(thd(ch,clip,.04),light,tol,`${ch} ${clip} light, %`);near(thd(ch,clip,.3),hard,tol,`${ch} ${clip} hard, %`)}
+  const low=f=>db(level(run({...BASE,pedal:'bedrock',hi:0,cut:1},sine(f,1e-4,FS*2)),f,FS)/1e-4);near(low(31)-low(100),-1,.3,'31 Hz against 100 Hz, dB')});

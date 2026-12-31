@@ -28,7 +28,7 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   assert.ok(size[0]<=size[1],`desktop page scrolls: ${size}`);
   // Pedal picker: each pedal has its own face, knobs and settings, and keeps them
   const knob=()=>page.locator('#k-gainL').getAttribute('aria-valuenow'),face=()=>page.locator('#pedal').getAttribute('aria-label'),was=await knob();
-  for(const[id,name,gain]of[['tomb','Toantomb','70'],['cairn','Toancairn','30']]){
+  for(const[id,name,gain]of[['tomb','Toanhenge Tombstone','70'],['bedrock','Toanhenge Bedrock','45'],['cairn','Toanhenge Cairns','30']]){
     await page.locator('#pd-'+id).check({force:true});
     assert.equal(await face(),name+' pedal');assert.equal(await knob(),gain);
     await page.locator('#pre button').first().click();await moving('mo');
@@ -37,7 +37,7 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#pd-henge').check({force:true});assert.equal(await knob(),was);
   await page.locator('#pd-cairn').check({force:true});assert.equal(await knob(),'100');
   await page.waitForTimeout(400);await page.reload();
-  assert.equal(await face(),'Toancairn pedal');assert.equal(await knob(),'100');assert.ok(await page.locator('#riff-bass').isChecked());
+  assert.equal(await face(),'Toanhenge Cairns pedal');assert.equal(await knob(),'100');assert.ok(await page.locator('#riff-bass').isChecked());
   // The Slope has its own graphs in place of the drives' ones
   await page.locator('#pd-slope').check({force:true});assert.equal(await face(),'Slope pedal');
   assert.ok(await page.locator('#sv').isVisible());assert.ok(!await page.locator('#ov').isVisible());
