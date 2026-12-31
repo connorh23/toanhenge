@@ -287,11 +287,14 @@ $('pre').onclick=e=>{const b=e.target.closest('button');if(b){Object.assign(S,sh
 let rec=null,clips=[],ctx,node,trim,ana,inA,inF,tapF,core,running=false,mute=false,cur=null,fileBuf=null,fileName='',riffBuf=null,job=0,cal=null;
 const params=()=>{const o={};for(const k in DEF)o[k]=S[k];if(isS())return{...o,pedal:'slope',out:0,cab:S.cab,mute:mute?1:0};return{...o,pedal:S.pedal,dL:dio('lo'),dH:dio('hi'),out:0,cab:S.cab,mute:mute?1:0}};
 function push(){if(!node)return;core?core.set(params()):node.port.postMessage(params());trim.gain.setTargetAtTime(10**(S.trim[S.src]/20),ctx.currentTime,.01)}
+// An iPhone's silent switch mutes page audio unless the page says it is a player. A player can't use the microphone, so live input goes back to the default.
+const session=()=>{try{if(navigator.audioSession)navigator.audioSession.type=S.src==='live'?'auto':'playback'}catch{}};
 async function engine(){
   if(ctx)return ctx.resume();
   const AC=window.AudioContext||webkitAudioContext,low=S.buf!=='safe';
   // 0 asks for the smallest output buffer the device allows. Chrome 153 and later can also process 64 samples at a time in place of 128.
   try{ctx=new AC(low?{latencyHint:0,renderSizeHint:64}:{latencyHint:'balanced'})}catch{ctx=new AC({latencyHint:low?0:'balanced'})}
+  const awake=ctx.resume();awake.catch(()=>{}); // iPhones only allow this during the tap itself, so it can't wait for the module below
   trim=ctx.createGain();trim.channelCount=1;trim.channelCountMode='explicit';ana=ctx.createAnalyser();ana.fftSize=4096;ana.smoothingTimeConstant=.75;
   const src=`const C=(${makeCore})().Core;registerProcessor('toanhenge',class extends AudioWorkletProcessor{constructor(o){super();this.c=new C(sampleRate);this.c.set(o.processorOptions);this.c.snap();this.n=0;this.pr=null;this.port.onmessage=e=>{if(e.data.probe)this.pr={k:0,left:e.data.probe,b:new Float32Array(Math.round(sampleRate*.45))};else this.c.set(e.data)}}
     probe(x,y){const p=this.pr,L=sampleRate/1000;for(let i=0;i<y.length;i++){const k=p.k++;y[i]=k<L?.5*Math.sin(2*Math.PI*3*k/L)*Math.sin(Math.PI*k/L):0;p.b[k]=x?x[i]:0;
@@ -310,7 +313,7 @@ async function engine(){
   node.connect(ana);inA=ctx.createAnalyser();inA.fftSize=8192;trim.connect(inA);
   const twin=()=>{const a=ctx.createAnalyser();a.fftSize=4096;a.smoothingTimeConstant=.6;return a};inF=twin();trim.connect(inF);tapF=twin();core?node.connect(tapF):node.connect(tapF,1); // the Slope's before and after, without the cabinet
   // displays only listen in on side branches, so they add no delay
-  await ctx.resume()}
+  await awake}
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').classList.toggle('bad',!!bad)};
 function halt(t,bad){if(rec)finish(false);job++;cur?.stop();cur=null;running=false;cal=null;probing=null;$('probe').disabled=false;if(ctx)ctx.suspend();$('mi').style.transform=$('mo').style.transform='scaleX(0)';hist.length=0;draw();if(t!==undefined)say(t,bad)}
 function loop(buf){const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.connect(trim);s.start();return{stop(){try{s.stop()}catch{}s.disconnect()}}}
@@ -333,7 +336,7 @@ async function start(){
   if(S.src==='clip'&&!clipNow()){halt('Record a clip first.',true);return}
   say(S.src==='live'?'Waiting for your browser to allow the input. If the page reloads, press Start again.':'Starting…');
   try{
-    await engine();if(my!==job)return;
+    session();await engine();if(my!==job)return;
     let c;
     if(S.src==='live')c=await live(my);
     else if(S.src==='file')c=loop(fileBuf);
