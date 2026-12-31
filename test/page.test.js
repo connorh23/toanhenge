@@ -47,3 +47,27 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#pd-henge').check({force:true});assert.equal(await knob(),was);assert.ok(await page.locator('#ov').isVisible());
   assert.deepEqual(errors,[]);
 });
+// Stands in for the two iPhone rules that silence a page: audio may only be started during the tap itself, and the silent switch mutes any page that isn't a player.
+test('on a phone, the first tap starts the sound',{timeout:60000},async t=>{
+  const html=build(),server=http.createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});r.end(html)});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+  const browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=no-user-gesture-required','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.route(u=>u.hostname!=='127.0.0.1',r=>r.abort());
+  await page.addInitScript(()=>{
+    let tap=false,type='auto';const allowed=new WeakSet(),resume=AudioContext.prototype.resume,gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    addEventListener('click',()=>{tap=true;const c=new MessageChannel();c.port1.onmessage=()=>tap=false;c.port2.postMessage(0)},true);
+    window.AudioContext=class extends AudioContext{constructor(o){super(o);this.suspend()}};
+    AudioContext.prototype.resume=function(){if(tap)allowed.add(this);return allowed.has(this)?resume.call(this):new Promise(()=>{})};
+    Object.defineProperty(navigator,'audioSession',{value:{get type(){return type},set type(v){type=v}}});
+    navigator.mediaDevices.getUserMedia=c=>type==='playback'?Promise.reject(new DOMException('Not while playing','InvalidStateError')):gum(c)});
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const says=x=>page.waitForFunction(v=>document.getElementById('msg').textContent.startsWith(v),x,{timeout:15000}),type=()=>page.evaluate(()=>navigator.audioSession.type);
+  await page.locator('#src-riff').check({force:true});await page.locator('#go').tap();
+  await says('Playing the demo riff');assert.equal(await type(),'playback');
+  await page.waitForFunction(()=>{const m=/scaleX\(([\d.e-]+)\)/.exec(document.getElementById('mo').style.transform);return m&&+m[1]>.05},null,{timeout:15000});
+  await page.locator('#src-live').check({force:true});await says('Live:');assert.equal(await type(),'auto');
+  await page.locator('#src-riff').check({force:true});await says('Playing the demo riff');assert.equal(await type(),'playback');
+  assert.deepEqual(errors,[]);
+});
