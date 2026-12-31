@@ -1,4 +1,4 @@
-// Toanhenge v0.6 audio model, with its Toantomb and Toancairn variants, and the Slope envelope filter. Component values come from the schematic; signals are in volts.
+// Toanhenge v0.6 audio model, with its Tombstone, Cairns and Bedrock variants, and the Slope envelope filter. Component values come from the schematic; signals are in volts.
 // Plain function so that the same source runs in the AudioWorklet, in a ScriptProcessor fallback and in tests.
 function makeCore(){
   const TAU=2*Math.PI, OS=4, RAIL=3, STEP=16;
@@ -17,17 +17,19 @@ function makeCore(){
     ss14:pair(4e-6,.027,6e-10), ge:pair(2.6e-6,.0414),
     b462:uneven(...B46),       redsil:mixed(SIL,RED),   redb46:mixed(B46,RED),   silb46:mixed(B46,SIL), grnsil:mixed(SIL,GRN),
     mos:pair(5.4e-10,.07),    none:pair(1e-30,.1)};     // none: the op amp meets its supply first
-  // The pedals share one board. r = R17 and R20, lo and hi = C5 and C9, which set each drive's gain and bass corner.
+  // The pedals share one board. rl and rh = R17 and R20, lo and hi = C5 and C9: each drive's gain and bass corner.
+  // xo = C3 and C4, the crossover. tl and th = C7 and C11, the Tone controls.
   // sets = diodes as fitted: toggle up, middle, down.
   const PEDALS={
-    henge:{r:4700, lo:470e-9,hi:100e-9,sets:{lo:['red','sil','s1m2'],         hi:['grn','sil','b46']}},
-    tomb: {r:2200, lo:1e-6,  hi:220e-9,sets:{lo:['redsil','silb46','b462'],   hi:['redb46','silb46','b46']}},
-    cairn:{r:10000,lo:220e-9,hi:47e-9, sets:{lo:['grn','red','sil2'],         hi:['blu','red','grnsil']}}};
+    henge:{rl:4700, rh:4700, lo:470e-9,hi:100e-9,xo:4.7e-9,tl:4.7e-9,th:1.5e-9,sets:{lo:['red','sil','s1m2'],         hi:['grn','sil','b46']}},
+    tomb: {rl:2200, rh:2200, lo:1e-6,  hi:220e-9,xo:4.7e-9,tl:4.7e-9,th:1.5e-9,sets:{lo:['redsil','silb46','b462'],   hi:['redb46','silb46','b46']}},
+    cairn:{rl:10000,rh:10000,lo:220e-9,hi:47e-9, xo:4.7e-9,tl:4.7e-9,th:1.5e-9,sets:{lo:['grn','red','sil2'],         hi:['blu','red','grnsil']}},
+    bedrock:{rl:10000,rh:4700,lo:1e-6,hi:220e-9,xo:10e-9,tl:10e-9,th:2.2e-9,sets:{lo:['grn','red','s1m2'],hi:['grn','red','sil']}}};
   const pedal=p=>PEDALS[p.pedal]||PEDALS.henge;
   const setOf=(p,ch)=>DIODES[ch==='lo'?p.dL:p.dH]||DIODES[pedal(p).sets[ch][ch==='lo'?p.clipL:p.clipH]];
-  const cutoffHz=x=>{                                   // VR1 divider with R7, loaded by R8, into C3
+  const cutoffHz=(x,u=PEDALS.henge)=>{                                   // VR1 divider with R7, loaded by R8, into C3
     const top=(1-x)*1e5, bot=x*1e5+4700, sum=top+bot;
-    return bot/sum/(10700+top*bot/sum)/(TAU*4.7e-9)};
+    return bot/sum/(10700+top*bot/sum)/(TAU*u.xo)};
   const blendR=x=>5e4*audio(1-x)+1;                     // VR2a, reverse-log, bridges the two bands
   const damp=x=>{const v=5e4*(1-audio(1-x))+1,r=1/(1/47000+1/v);return(3+1e4/5100)*16000/(16000+r)}; // VR2b across R9, with R10 and R42: 1/Q is 5 at Gap, 2 from Split up
   const gainR=x=>47000+5e5*audio(x);
@@ -157,7 +159,7 @@ function makeCore(){
     constructor(fs){
       this.fs=fs;const f=fs*OS;this.f=f;
       this.u1=new Up(HB1);this.u2=new Up(HB2);this.d2=new Down(HB2);this.d1=new Down(HB1);
-      const v=PEDALS.henge;this.lo=new Drive(f,v.r,v.lo,100e-12);this.hi=new Drive(f,v.r,v.hi,47e-12);
+      const v=PEDALS.henge;this.lo=new Drive(f,v.rl,v.lo,100e-12);this.hi=new Drive(f,v.rh,v.hi,47e-12);
       this.s1=this.s2=this.hpx=0;this.kh=TAU*7/fs;
       this.cab=[rbj(fs,'hp',75,.8),rbj(fs,'pk',120,1,3),rbj(fs,'pk',420,.9,-4),rbj(fs,'pk',2600,1.1,4),rbj(fs,'lp',4600,.75),rbj(fs,'lp',5600,.9)];
       this.env=1;this.k=0;this.slope=new Slope(fs);this.sm=0;this.fx=1;
@@ -172,11 +174,11 @@ function makeCore(){
       const p=this.p,v=this.v;let far=0;
       for(const k of KNOBS){const e=p[k]-v[k];if(e>1e-5||e<-1e-5){v[k]+=e*this.ks;far=1}else v[k]=p[k]}
       this.still=!far;
-      this.g=Math.tan(Math.PI*cutoffHz(v.cut)/this.f);const q=damp(v.blend);this.q=q;this.a=1/(1+this.g*(this.g+q));
+      const u=pedal(p);this.g=Math.tan(Math.PI*cutoffHz(v.cut,u)/this.f);const q=damp(v.blend);this.q=q;this.a=1/(1+this.g*(this.g+q));
       this.gb=1/blendR(v.blend);
-      const u=pedal(p);this.lo.voice(u.r,u.lo);this.hi.voice(u.r,u.hi);
-      this.lo.set(gainR(v.gainL),setOf(p,'lo'),toneHz(v.toneL,4.7e-9),v.volL);
-      this.hi.set(gainR(v.gainH),setOf(p,'hi'),toneHz(v.toneH,1.5e-9),v.volH);
+      this.lo.voice(u.rl,u.lo);this.hi.voice(u.rh,u.hi);
+      this.lo.set(gainR(v.gainL),setOf(p,'lo'),toneHz(v.toneL,u.tl),v.volL);
+      this.hi.set(gainR(v.gainH),setOf(p,'hi'),toneHz(v.toneH,u.th),v.volH);
       this.vl=volume(v.volL);this.vh=volume(v.volH);this.mt=p.mute?0:dB(v.out)}
     circuit(x){                                         // one oversampled step, buffer output to mixer output
       const g=this.g,h=(x-(this.q+g)*this.s1-this.s2)*this.a,b=g*h+this.s1;this.s1=b+g*h;

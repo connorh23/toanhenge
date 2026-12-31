@@ -15,7 +15,7 @@ h2{font-size:25px;margin-bottom:12px}
 p{margin:0}.sm{font-size:14px;color:var(--mut);line-height:1.4}
 main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-areas:"pedal play" "pedal lv" "pedal vis";grid-template-rows:auto auto 1fr;min-height:100vh}
 .stage{grid-area:pedal;background:var(--field)}
-.hold{position:sticky;top:0;height:100vh;max-height:980px;min-height:560px;display:flex;flex-direction:column}.seg.pick{grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 14px 0;flex:none}.pick label{align-content:center;line-height:1.1}.pick span{font-size:13px;font-weight:500}@media(max-width:420px){.pick label{font-size:14px;padding:4px 0}}
+.hold{position:sticky;top:0;height:100vh;max-height:980px;min-height:560px;display:flex;flex-direction:column}.seg.pick{grid-template-columns:repeat(4,auto) minmax(0,auto);margin:14px 14px 0;flex:none}.pick label{align-content:center;line-height:1.1}.pick span{font-size:13px;font-weight:500}.pick label{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:18px;padding:4px 2px}.pick span{font-family:Barlow,Arial,sans-serif}@media(max-width:420px){.seg.pick{margin:14px 6px 0;gap:0}.pick label{font-size:16.5px}.pick span{font-size:12px}}
 main[data-pedal=cairn]{--field:light-dark(#8fb2c2,#24414f)}main[data-pedal=slope]{--field:light-dark(#ffcb05,#5e4a00)}
 main[data-pedal=slope] .dr,main:not([data-pedal=slope]) .sl{display:none!important}
 main[data-pedal=slope] #pedal text{font-family:Archivo,Arial,sans-serif}main[data-pedal=slope] #pedal :focus-visible .ring{stroke-width:.9}main[data-pedal=slope] #pedal #tip text{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 /* Desktop: everything on one screen. The two graphs take whatever height is left. */
 @media(min-width:1080px) and (min-height:560px){
 body{font-size:15px;line-height:1.35}main{height:100dvh;min-height:0;grid-template-columns:min(40vw,54dvh) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"pedal play vis" "pedal lv vis"}
-.hold{position:static;height:100dvh;min-height:0;max-height:none}.stage svg{padding:6px 8px 8px}.seg.pick{margin:8px 8px 0}.pick label{font-size:14.5px}.pick span{display:none}
+.hold{position:static;height:100dvh;min-height:0;max-height:none}.stage svg{padding:6px 8px 8px}.seg.pick{margin:8px 8px 0}.pick label{font-size:17px}.pick span{display:none}
 .play,.lv,.vis{max-width:none;padding:var(--p) var(--q) 0}.lv{--p:var(--g);padding-bottom:8px;gap:var(--g)}.vis{padding:var(--p) var(--q) var(--p) 0;display:flex;flex-direction:column;gap:var(--g)}
 main{--b:9px;--p:12px;--q:18px;--g:10px;--c:36px}h2{font-size:19px;margin-bottom:5px}.tabs{margin-bottom:var(--g)}.sm{font-size:13px;line-height:1.3}
 main button,main select,#cname,main input[type=file]{min-height:var(--c);padding:4px 11px;font-size:14.5px}.go{padding:4px 22px;font-size:17px}.rec{min-height:var(--c)}main .go,main .rec{min-height:calc(var(--c) + 4px)}
@@ -74,7 +74,7 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 }
 @media(min-width:1080px) and (min-height:740px){main{--b:13px;--p:20px;--q:26px;--g:16px;--c:42px}h2{font-size:22px;margin-bottom:8px}.sm,.st2 div,table,.pair label,.f{font-size:14px}.try h2{position:static;clip-path:none;width:auto;height:auto}.meter{height:16px}main input[type=range]{height:32px}.st2 b{font-size:27px}#clips button{min-height:36px}th,td{padding:5px 0}}
 @media(min-width:1080px) and (min-height:860px){.pick span{display:block}#svw .st2 span{display:block}.kv{gap:7px 12px}.kv dt{font-size:13px}.kv dd{font-size:14px}.pre{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pre button{padding:7px 12px}.pre .ds{display:block;font-size:13px}}
-@media(min-width:1080px) and (max-width:1239px) and (min-height:560px){main{--q:12px;--p:9px}.pick{gap:2px!important}.pick label{font-size:12.5px!important;padding:4px 0!important}main{grid-template-columns:min(40vw,50dvh) minmax(0,1fr) minmax(0,1fr)}main button,main select,#cname{padding:4px 8px;font-size:14px}main{--g:8px}main .go{padding:4px 14px}#msg.bad{font-size:12.5px;line-height:1.15;flex-basis:120px}.side{margin:4px 0}table{font-size:12.5px}tbody,table{column-gap:7px}}
+@media(min-width:1080px) and (max-width:1239px) and (min-height:560px){main{--q:12px;--p:9px}.pick{gap:2px!important}.pick label{font-size:14.5px!important;padding:4px 0!important}main{grid-template-columns:min(40vw,50dvh) minmax(0,1fr) minmax(0,1fr)}main button,main select,#cname{padding:4px 8px;font-size:14px}main{--g:8px}main .go{padding:4px 14px}#msg.bad{font-size:12.5px;line-height:1.15;flex-basis:120px}.side{margin:4px 0}table{font-size:12.5px}tbody,table{column-gap:7px}}
 @media(min-width:1080px) and (max-width:1239px) and (min-height:560px) and (max-height:639px){main{--c:32px;--b:7px;--g:6px}#wv{height:38px}main #cats button{min-height:25px}#clips button{min-height:28px}.lvl .top.o,.lvl .side.cabs{margin-top:4px}.cabs p{font-size:12px}}
 @media(min-width:1500px) and (min-height:900px){body{font-size:17px}main{--b:18px;--p:28px;--q:36px;--g:24px;--c:46px}h2{font-size:26px}.sm,.st2 div,.pair label,.f,.pre .ds{font-size:15px}table{font-size:15.5px}main button,main select,#cname{font-size:16px}#msg.bad{font-size:16px}}
 @media(min-width:1080px) and (min-height:740px) and (pointer:coarse){main{--c:46px}#clips button{min-height:44px}}
@@ -92,7 +92,7 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div id="ed"><div class="side"><input type="text" id="cname" maxlength="40" aria-label="Clip name"><span class="sm" id="clen"></span><button id="tidy">Trim silence</button><button id="cdel">Delete</button></div><canvas id="wv" role="img" aria-label="Waveform of the selected clip with its loop points"></canvas><div class="pair lp"><label>Loop start <output id="o-ls"></output><input type="range" id="ls" min="0" max="1" step="0.001"></label><label>Loop end <output id="o-le"></output><input type="range" id="le" min="0" max="1" step="0.001"></label></div></div></div>
 <div class="row"><button class="go" id="go">Start</button><button class="rec" id="rec" aria-pressed="false"><i></i><span>Record</span></button><p class="sm" id="hp">Use headphones: speakers can feed back.</p><p id="msg" role="status"></p></div>
 </div></div>
-<div class="stage"><div class="hold"><fieldset class="seg pick" aria-label="Pedal"><label title="Balanced, from tight to thick"><input type="radio" name="pedal" id="pd-henge" checked>Toanhenge<span>The original</span></label><label title="Heavier and grittier, rough from the first touch"><input type="radio" name="pedal" id="pd-tomb">Toantomb<span>Heavier</span></label><label title="Cleaner and more delicate, opens up when you dig in"><input type="radio" name="pedal" id="pd-cairn">Toancairn<span>Cleaner</span></label><label title="A filter or volume envelope on every note"><input type="radio" name="pedal" id="pd-slope">Slope<span>Envelope</span></label></fieldset><svg id="pedal" viewBox="-20 -56 700 1296" role="group" aria-label="Toanhenge pedal"></svg></div></div>
+<div class="stage"><div class="hold"><fieldset class="seg pick" aria-label="Pedal"><label title="Balanced, from tight to thick"><input type="radio" name="pedal" id="pd-henge" checked>Toanhenge<span>The original</span></label><label title="Heavier and grittier, rough from the first touch"><input type="radio" name="pedal" id="pd-tomb">Tombstone<span>Heavier</span></label><label title="Cleaner and more delicate, opens up when you dig in"><input type="radio" name="pedal" id="pd-cairn">Cairns<span>Cleaner</span></label><label title="The original, reworked for electric bass"><input type="radio" name="pedal" id="pd-bedrock">Bedrock<span>For bass</span></label><label title="A filter or volume envelope on every note"><input type="radio" name="pedal" id="pd-slope">Slope<span>Envelope</span></label></fieldset><svg id="pedal" viewBox="-20 -56 700 1296" role="group" aria-label="Toanhenge pedal"></svg></div></div>
 <div class="lv">
 <div class="lvl">
 <div class="top"><label for="trim">Input level</label><span class="sm" id="hint" role="status"></span><output id="o-trim"></output></div>
@@ -120,14 +120,14 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div id="dm" popover role="dialog" aria-labelledby="dmh"></div>
 <div id="about" popover role="dialog" aria-labelledby="abh"><div class="odh"><h2 id="abh">How to play it</h2><button popovertarget="about" popovertargetaction="hide">Close</button></div>
 <p>Plug in and press Start. The pedal wakes in bypass, so press a foot switch, then drag the knobs and tap the toggles.</p>
-<p>Pick a pedal above the drawing. The Toantomb is heavier and the Toancairn is cleaner. The Slope is a different kind of pedal: every note you play triggers an envelope that sweeps a filter, or shapes the volume. It has a foot switch for each, and pressing the lit one again bypasses it. Each one keeps its own knob settings, so you can switch between them while you play.</p>
+<p>Pick a pedal above the drawing. The Tombstone is heavier, the Cairns is cleaner and the Bedrock is made for bass. The Slope is a different kind of pedal: every note you play triggers an envelope that sweeps a filter, or shapes the volume. It has a foot switch for each, and pressing the lit one again bypasses it. Each one keeps its own knob settings, so you can switch between them while you play.</p>
 <p>Double-click a knob to reset it. With a knob selected, use the arrow keys, or hold Shift while dragging for fine moves. Keys 1 and 2 press the foot switches (on the Slope, Envelope and Filter), R records, and M mutes.</p>
 <p>The dots on each setting show which drives it turns on, Low then High.</p>
 <p>Diodes swaps the parts behind each Clip position. The settings to try were made with the fitted diodes, so swapped ones will sound louder or quieter.</p>
 <p>Turned fully down, Blend opens a gap in the mids around Cutoff. At Split the two bands meet, and at Full both drives get the whole guitar.</p>
 <p>Press a clip to loop it, and press it again to stop. Drag the ends of its waveform to set the loop points.</p>
 <p>Set the input level so hard strums land between the two marks on the input bar.</p>
-<p class="sm">This models the v0.6 schematic: the same crossover, op amp stages, diode sets, tone and volume networks. The Toantomb and Toancairn use that schematic with their own gain parts and diodes. No physical unit has been built, so nobody has compared it with one. In simulation tests it matches a SPICE version of that schematic. Hiss and part tolerances are left out, and the diode and pot curves are typical ones.</p>
+<p class="sm">This models the v0.6 schematic: the same crossover, op amp stages, diode sets, tone and volume networks. The Tombstone, Cairns and Bedrock use that schematic with their own part values and diodes. No physical unit has been built, so nobody has compared it with one. In simulation tests it matches a SPICE version of that schematic. Hiss and part tolerances are left out, and the diode and pot curves are typical ones.</p>
 <p class="sm">The Slope follows its version 0.5 schematic, with near-ideal op amps and switches and its RANGE trimmer fully up, where the gate opens closest to the design’s figures. It was drawn for bass, and it hasn’t been checked against SPICE or a built unit.</p></div>
 </main>
 <script>
@@ -154,15 +154,17 @@ const DN={sil:['1N4148W pair','1N4148W','Firm, even, familiar overdrive'],same:[
  red:['Red LEDs','red LEDs','Punchy, keeps the attack'],red2:['Red LEDs, two against one','red LEDs 2+1','Loud, thick, very uneven'],grn:['Green LEDs','green LEDs','Open, clear, very loud'],blu:['Blue or white LEDs','blue LEDs','Hardly clips, mostly boost'],
  b46:['BAT46W Schottky','BAT46W','Soft, smooth, early clipping'],b41:['BAT41 Schottky','BAT41','Smooth, slightly louder than BAT46W'],b54:['BAT54 Schottky','BAT54','Smooth, slightly quieter than BAT46W'],ss14:['SS14 or 1N5817','SS14','Quiet, with dulled treble'],ge:['1N34A germanium','1N34A','Soft, quiet, vintage germanium'],
  mos:['MOSFETs wired as diodes','MOSFETs','Between silicon and LEDs'],none:['No diodes','no diodes','Loudest, harsh op amp clipping']};
-// The three pedals: clip names (toggle up, middle, down), knob settings as printed, and finish. ink, acc and box colour the artwork; skirt and cap are gradient stops.
+// The drive pedals: clip names (toggle up, middle, down), knob settings as printed, and finish. ink, acc and box colour the artwork; skirt and cap are gradient stops.
 const DARK={skirt:[[0,'#565c62'],[.6,'#1c1f22']],cap:[[0,'#454b51'],[.55,'#24282c'],[1,'#15171a']],rim:'#6d747a',mark:'#fff',shade:.6,ring:'#62c0ff',tip:['#fff','#17130d']};
 const PD={
  henge:{name:'Toanhenge',CL:{clipL:['Punch','Default','Thick'],clipH:['Clear','Default','Smooth']},DEF:{volL:.6,toneL:.45,gainL:.4,cut:.5,blend:1/3,volH:.55,toneH:.6,gainH:.55},
   look:{...DARK,ink:'#fff',acc:'#fff',box:'#17181a',edge:'#5a5f64',tick:[5,3.5],led:['#ff9d1f','#4db8ff']}},
- tomb:{name:'Toantomb',CL:{clipL:['Slab','Default','Grave'],clipH:['Shard','Default','Ash']},DEF:{volL:.55,toneL:.4,gainL:.7,cut:.42,blend:1/3,volH:.5,toneH:.5,gainH:.75},
+ tomb:{name:'Toanhenge Tombstone',CL:{clipL:['Slab','Default','Grave'],clipH:['Shard','Default','Ash']},DEF:{volL:.55,toneL:.4,gainL:.7,cut:.42,blend:1/3,volH:.5,toneH:.5,gainH:.75},
   look:{...DARK,ink:'#f1e9d6',acc:'#ffa65c',box:'#414832',edge:'#7a806c',tick:[5.75,4],led:['#ff7a2e','#ffd23f']}},
- cairn:{name:'Toancairn',CL:{clipL:['Still','Default','Moss'],clipH:['Dew','Default','Mist']},DEF:{volL:.6,toneL:.55,gainL:.3,cut:.55,blend:.45,volH:.62,toneH:.68,gainH:.35},
-  look:{ink:'#1d3646',acc:'#175a78',box:'#d0d0ce',edge:'#f3f3f2',tick:[4.4,3.1],led:['#fff3c4','#8fe3ff'],skirt:[[0,'#f7f8f8'],[.65,'#a9b0b5']],cap:[[0,'#fff'],[.5,'#d6dadd'],[1,'#b4bbc0']],rim:'#868e94',mark:'#1d3646',shade:.28,ring:'#0f629f',tip:['#1d3646','#fff']}}};
+ cairn:{name:'Toanhenge Cairns',CL:{clipL:['Still','Default','Moss'],clipH:['Dew','Default','Mist']},DEF:{volL:.6,toneL:.55,gainL:.3,cut:.55,blend:.45,volH:.62,toneH:.68,gainH:.35},
+  look:{ink:'#1d3646',acc:'#175a78',box:'#d0d0ce',edge:'#f3f3f2',tick:[4.4,3.1],led:['#fff3c4','#8fe3ff'],skirt:[[0,'#f7f8f8'],[.65,'#a9b0b5']],cap:[[0,'#fff'],[.5,'#d6dadd'],[1,'#b4bbc0']],rim:'#868e94',mark:'#1d3646',shade:.28,ring:'#0f629f',tip:['#1d3646','#fff']}},
+ bedrock:{name:'Toanhenge Bedrock',CL:{clipL:['Root','Default','Loam'],clipH:['Flint','Default','Grit']},DEF:{volL:.55,toneL:.45,gainL:.45,cut:.42,blend:1/3,volH:.5,toneH:.5,gainH:.6},
+  look:{...DARK,ink:'#fff',acc:'#ff8a78',box:'#17181a',edge:'#5a5f64',tick:[5,3.5],led:['#ff4a38','#ffe9c9']}}};
 for(const k in PD)Object.assign(PD[k].DEF,{lo:1,hi:1,clipL:1,clipH:1});
 PD.slope={name:'Slope',CL:{},DEF:{atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:1,mode:1,on:1},look:{ink:'#f2efe8',acc:'#ffcb05',box:'#262522',ring:'#62c0ff',tip:['#fff','#17130d']}};
 // Alternatives named in the design overview for the Toanhenge's fitted diodes; the variants have none listed
@@ -171,9 +173,9 @@ const RIFFS={guitar:['the demo riff',c=>riff(c)],bass:['the funky bass line',c=>
   disco:['the disco bass line',c=>bassline(c,'disco')],dub:['the dub reggae bass line',c=>bassline(c,'dub')],rock:['the rock bass line',c=>bassline(c,'rock')]}; // name, and what makes it
 const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,...PD.slope.DEF,src:'live',riff:'guitar',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
 const PRESETS=makePresets(M);for(const k in PD)for(const c of PRESETS[k])for(const p of c[1])p[2]={...PD[k].DEF,...p[2]};
-let CL,DEF,FIT,PRE; // of the pedal in use
+let CL,DEF,FIT,PRE,U; // of the pedal in use; U = its circuit values
 const fit=id=>{const s=M.PEDALS[id]?.sets||{lo:[],hi:[]};return{lo:[...s.lo],hi:[...s.hi]}};
-const own=id=>{S.pedal=id;({CL,DEF}=PD[id]);FIT=M.PEDALS[id]?.sets;PRE=PRESETS[id];KN=isS()?KNS:KND};
+const own=id=>{S.pedal=id;({CL,DEF}=PD[id]);U=M.pedal(S);FIT=M.PEDALS[id]?.sets;PRE=PRESETS[id];KN=isS()?KNS:KND};
 // Knobs, switches and diodes for a pedal, with anything missing or unusable put back to the printed setting
 const sane=(d,id)=>{const o={},D=PD[id].DEF,f=fit(id);for(const k in D){const v=d?.[k];o[k]=typeof v!=='number'||!isFinite(v)?D[k]:k==='clipL'||k==='clipH'?([0,1,2].includes(v)?v:1):k==='mode'||k==='on'?+(v>.5):Math.min(1,Math.max(0,v))}
   for(const c in f)f[c]=f[c].map((q,i)=>Object.hasOwn(DN,d?.dio?.[c]?.[i])?d.dio[c][i]:q);o.dio=f;return o};
@@ -191,10 +193,10 @@ const secs=v=>v<.1?Math.round(v*1e3)+' ms':v<1?Math.round(v*100)*10+' ms':v.toFi
 const showS={atk:x=>secs(M.slopeR(x)*2.2e-6*1.1+.002),dec:x=>secs(M.slopeR(x)*2.2e-6*2.3),rel:x=>secs(M.slopeR(x)*2.2e-6*2.3),sus:x=>Math.round(M.slopeSustain(x)*100)+'%',sens:x=>{const v=M.slopeGate(x)/2*1e3;return(v<10?v.toFixed(1):Math.round(v))+' mV'},
   retrig:x=>M.slopeJump(x)<.33?'Off':(1/M.slopeJump(x)).toFixed(1)+'× jump',start:()=>hz(cutAt(0)),sweep:()=>'To '+hz(cutAt(1)),peak:x=>'Q '+M.slopeQ(x).toFixed(1),clean:x=>Math.round(x*100)+'%',level:x=>db(M.slopeMix(0,x)[0])};
 const show=k=>{const x=S[k];if(isS())return showS[k](x);
-  if(k==='cut')return hz(M.cutoffHz(x));
+  if(k==='cut')return hz(M.cutoffHz(x,U));
   if(k==='blend')return Math.abs(x-1/3)<.012?'Split':x>.995?'Full':x<1/3?'Gap '+(20*Math.log10(2/M.damp(x))).toFixed(0).replace('-','−')+' dB':Math.round((x-1/3)*150)+'% Full';
-  if(k[0]==='g')return '+'+(20*Math.log10(1+M.gainR(x)/M.PEDALS[S.pedal].r)).toFixed(0)+' dB';
-  if(k==='toneL')return hz(M.toneHz(x,4.7e-9));if(k==='toneH')return hz(M.toneHz(x,1.5e-9));
+  if(k[0]==='g')return '+'+(20*Math.log10(1+M.gainR(x)/(k==='gainL'?U.rl:U.rh))).toFixed(0)+' dB';
+  if(k==='toneL')return hz(M.toneHz(x,U.tl));if(k==='toneH')return hz(M.toneHz(x,U.th));
   return db(M.volume(x))};
 
 /* Pedal */
@@ -536,7 +538,7 @@ setInterval(odTick,100);
 const dbs=v=>(v<-.5?'−':'+')+Math.abs(v).toFixed(0)+' dB';
 function odStats(){
   if(isS())return;
-  for(const [k,a,b]of[['lo','ol','ol2'],['hi','oh','oh2']]){const on=S[k],g=20*Math.log10(1+M.gainR(S[k==='lo'?'gainL':'gainH'])/M.PEDALS[S.pedal].r),c=od[k]?.all;
+  for(const [k,a,b]of[['lo','ol','ol2'],['hi','oh','oh2']]){const on=S[k],g=20*Math.log10(1+M.gainR(S[k==='lo'?'gainL':'gainH'])/(k==='lo'?U.rl:U.rh)),c=od[k]?.all;
     $(a).textContent=on?dbs(g)+' gain':'Off';
     $(b).textContent=!on?(S.lo||S.hi?'This band passes clean':'True bypass'):!running?'Press Start to see clipping':c>.7?`Overdriven by ${c.toFixed(0)} dB`:'Clean, below clipping'}}
 $('odt').onclick=()=>{S.win^=1;odShow();save()};
@@ -617,7 +619,7 @@ function paint(){
   if(running&&ana){bins||=new Float32Array(ana.frequencyBinCount);ana.getFloatFrequencyData(bins);const df=ctx.sampleRate/ana.fftSize;g.beginPath();g.moveTo(0,b);
     for(let x=0;x<=W;x+=2){const f=F0*(F1/F0)**(x/W),i=Math.floor(f/df),j=Math.max(i,Math.floor(F0*(F1/F0)**((x+2)/W)/df));let m=-200;for(let q=i;q<=j;q++)m=Math.max(m,bins[q]);g.lineTo(x,b-Math.max(0,Math.min(1,(m+100)/85))*b)}
     g.lineTo(W,b);g.closePath();g.globalAlpha=.2;g.fillStyle=pal['--ink'];g.fill();g.globalAlpha=1}
-  const fc=M.cutoffHz(S.cut),gs=1/1600,dq=M.damp(S.blend),gb=1/M.blendR(S.blend),k=(gs+gb)/(gs+2*gb);
+  const fc=M.cutoffHz(S.cut,U),gs=1/1600,dq=M.damp(S.blend),gb=1/M.blendR(S.blend),k=(gs+gb)/(gs+2*gb);
   const line=(lo,c,on)=>{g.beginPath();for(let x=0;x<=W;x+=3){const r=(F0*(F1/F0)**(x/W)/fc)**2,D=Math.hypot(1-r,dq*Math.sqrt(r)),l=1/D,h=r/D,v=lo?k*l+(1-k)*h:k*h+(1-k)*l,y=20+Math.min(1,-20*Math.log10(v)/36)*(b-20);x?g.lineTo(x,y):g.moveTo(x,y)}g.lineWidth=4;g.strokeStyle=pal[c];g.setLineDash(on?[]:[3,7]);g.stroke();g.setLineDash([])};
   g.lineWidth=1.5;g.strokeStyle=g.fillStyle=pal['--mut'];g.beginPath();g.moveTo(0,20);g.lineTo(W,20);g.stroke();g.fillText('0 dB',X(550),14); // unity: the band arrives as loud as the input
   line(1,'--lo',S.lo);line(0,'--hi',S.hi);

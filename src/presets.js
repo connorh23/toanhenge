@@ -2,7 +2,7 @@
 // The Slope's six are the design page's, with Level turned up full: the pedal is much quieter than bypass at the design's own 65 to 70%.
 // Each is [name, what it sounds like, changes from the printed knob settings].
 function makePresets(M){
-const at=f=>{let a=0,b=1;for(let i=0;i<30;i++){const m=(a+b)/2;M.cutoffHz(m)<f?a=m:b=m}return a}; // Cutoff knob position for a frequency
+const at=(f,u)=>{let a=0,b=1;for(let i=0;i<30;i++){const m=(a+b)/2;M.cutoffHz(m,u)<f?a=m:b=m}return a},deep=f=>at(f,M.PEDALS.bedrock); // Cutoff knob position for a frequency
 const PRESETS={
 henge:[
  ['Light',[
@@ -65,12 +65,29 @@ cairn:[
   ['Split crunch','Firm lows, warm top, a gap between',{cut:at(500),blend:0,gainL:.8,gainH:.8,toneL:.5,toneH:.7,clipL:1,clipH:2}]]],
  ['Bass',[
   ['Clean lows, soft top','Light drive on the attack only',{cut:at(400),lo:0,gainH:.5,toneH:.5,clipH:2}],
-  ['Round and warm','Soft drive on the fundamentals',{cut:at(400),hi:0,gainL:.5,toneL:.5,clipL:2}]]]]};
+  ['Round and warm','Soft drive on the fundamentals',{cut:at(400),hi:0,gainL:.5,toneL:.5,clipL:2}]]]],
+bedrock:[
+ ['Light',[
+  ['Warm preamp','Full and clean, a little edge on hard notes',{blend:.6,gainL:.3,gainH:.25,toneL:.55,toneH:.5}],
+  ['Clear fingers','Clean lows, open top',{cut:deep(500),lo:0,gainH:.2,toneH:.7,clipH:0}],
+  ['Thick thumb','Soft fuzz low down, clean above',{cut:deep(250),hi:0,gainL:.25,toneL:.4,clipL:2}]]],
+ ['Rhythm',[
+  ['Faceplate defaults','Clean until you dig in, on both bands',{}],
+  ['Picked eighths','Tight lows, hard attack',{cut:deep(300),gainL:.35,gainH:.6,toneL:.55,toneH:.65,clipL:0,clipH:1}],
+  ['Fingers with grind','Clean lows under steady grit',{cut:deep(250),lo:0,gainH:.45,toneH:.45,clipH:2}]]],
+ ['Lead',[
+  ['Forward line','Sings above the band',{blend:1,lo:0,gainH:.75,toneH:.5,clipH:1}],
+  ['Strings and all','Bright clank, every fret heard',{cut:deep(700),lo:0,gainH:.8,toneH:.85,clipH:0}]]],
+ ['Heavy',[
+  ['Fuzzy foundations','Lopsided lows, dense top',{cut:deep(200),gainL:.8,gainH:.7,toneL:.45,toneH:.45,clipL:2,clipH:2}],
+  ['Split in two','Heavy lows, gritty top, a gap between',{cut:deep(350),blend:0,gainL:.7,gainH:.75,toneL:.35,toneH:.65,clipL:1,clipH:2}],
+  ['Everything drives','Both drives get the whole bass',{blend:1,gainL:.8,gainH:.8,toneL:.5,toneH:.5}]]]]};
 // [Low, High] volume for each setting in order, so that all of them play about as loud. node tools/loud.js works them out. null keeps the printed volumes.
 const VOLS={
 henge:[[0.54,0.49],[0.56,0.51],[0.75,0.7],[0.66,0.61],[0.68,0.63],[0.43,0.38],[0.61,0.56],null,[0.9,0.85],[0.34,0.29],[0.83,0.78],[0.77,0.72],[0.5,0.45],[0.59,0.54],[0.54,0.49],[0.65,0.6],[0.69,0.64],[0.32,0.27],[0.62,0.57],[0.7,0.65]],
 tomb:[[0.69,0.64],[0.86,0.81],[0.73,0.68],[0.6,0.55],null,[0.85,0.8],[0.46,0.41],[0.8,0.75],[0.57,0.52],[0.49,0.44],[0.74,0.69],[0.83,0.78]],
-cairn:[[0.72,0.67],[0.65,0.6],[0.82,0.77],[0.53,0.48],[0.72,0.67],null,[0.48,0.43],[0.42,0.37],[0.41,0.36],[0.51,0.46],[0.6,0.55],[0.78,0.73]]};
+cairn:[[0.72,0.67],[0.65,0.6],[0.82,0.77],[0.53,0.48],[0.72,0.67],null,[0.48,0.43],[0.42,0.37],[0.41,0.36],[0.51,0.46],[0.6,0.55],[0.78,0.73]],
+bedrock:[[0.52,0.47],[0.49,0.44],[0.69,0.64],null,[0.46,0.41],[0.68,0.63],[0.41,0.36],[0.25,0.2],[0.65,0.6],[0.54,0.49],[0.4,0.35]]};
 for(const k in PRESETS)PRESETS[k].flatMap(c=>c[1]).forEach((p,i)=>{const v=VOLS[k][i];if(v)[p[2].volL,p[2].volH]=v});
 const sl=(n,t,...v)=>[n,t,Object.fromEntries(['atk','dec','sus','rel','sens','retrig','start','sweep','peak','clean','mode'].map((k,i)=>[k,v[i]]).concat([['level',1],['on',1]]))];
 PRESETS.slope=[
