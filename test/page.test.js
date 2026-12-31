@@ -16,10 +16,11 @@ test('the page loads, plays the riff and reacts to the pedal',{timeout:60000},as
   await page.locator('#src-riff').check({force:true});
   await page.locator('#go').click();
   await moving('mi');await moving('mo');
-  // The bass line takes over from the guitar riff while it plays
-  await page.locator('#riff-bass').check({force:true});
-  await page.waitForFunction(()=>document.getElementById('msg').textContent.startsWith('Playing the funky bass line'),null,{timeout:15000});
-  await page.waitForTimeout(500);await moving('mi');await moving('mo');
+  // Each bass line takes over from the one before while it plays
+  for(const[id,name]of[['garage','UK garage'],['disco','disco'],['dub','dub reggae'],['rock','rock'],['bass','funky']]){
+    await page.locator('#riff-'+id).check({force:true});
+    await page.waitForFunction(n=>document.getElementById('msg').textContent.startsWith(`Playing the ${n} bass line`),name,{timeout:15000});
+    await page.waitForTimeout(500);await moving('mi');await moving('mo')}
   await page.locator('#pre button').first().click();
   await moving('mo');
   assert.equal(await page.locator('#pre button').first().getAttribute('aria-pressed'),'true');

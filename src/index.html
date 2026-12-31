@@ -33,7 +33,7 @@ select{width:100%;font-size:16px}button:hover{border-color:var(--ink)}:focus-vis
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);padding:4px;border-radius:10px;border:0;margin:0 0 14px}
 .seg label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:7px;font-weight:600;text-align:center;cursor:pointer;line-height:1.15;padding:4px}
 .seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--ink);color:var(--bg)}.seg label:has(:focus-visible){outline:3px solid var(--act);outline-offset:2px}
-.seg.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}.src{margin-bottom:14px}.src[hidden]{display:none}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.pair label,.f{display:block;font-size:14px;font-weight:600}.pair select{margin-top:4px;font-weight:400}
+.seg.riffs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}.src{margin-bottom:14px}.src[hidden]{display:none}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.pair label,.f{display:block;font-size:14px;font-weight:600}.pair select{margin-top:4px;font-weight:400}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}#hp{flex:1 1 120px}.box:has(#s-live[hidden]) #hp,.row:has(.bad) #hp{display:none}/* routine status is for screen readers only; problems show */#msg.bad{flex:1 1 200px;font-size:15px;color:var(--bad);font-weight:500}#msg:not(.bad){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.rec span{font-variant-numeric:tabular-nums;min-width:52px;text-align:left}
 .box{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--act)}input[type=file]{font:inherit;max-width:100%;min-height:44px}
@@ -87,7 +87,7 @@ main button,main select,#cname,main input[type=file]{min-height:var(--c);padding
 <div class="tabs"><fieldset class="seg" aria-label="Sound source"><label><input type="radio" name="src" id="src-live" value="live" checked>Live input</label><label><input type="radio" name="src" id="src-file" value="file">Audio file</label><label><input type="radio" name="src" id="src-riff" value="riff">Demo riffs</label><label><input type="radio" name="src" id="src-clip" value="clip">My clips</label></fieldset><button id="help" popovertarget="about">Help</button></div>
 <div class="box"><div class="src" id="s-live"><div class="pair"><label>Input device<select id="dev"><option value="">Default input</option></select></label><label>Channel<select id="chan"><option value="both">Both, mixed</option><option value="0">Input 1, left</option><option value="1">Input 2, right</option></select></label><label>Buffer<select id="buf"><option value="low">Lowest delay</option><option value="safe">Steadier, more delay</option></select></label></div><div class="side"><button id="probe">Measure real delay</button><p class="sm" id="dly" role="status">Wired headphones on the guitar’s interface give the least delay. Bluetooth adds a lot.</p></div></div>
 <div class="src" id="s-file" hidden><label class="f">Choose a dry guitar or bass recording<br><input type="file" id="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a"></label><p class="sm">It loops, and stays on this computer.</p></div>
-<div class="src" id="s-riff" hidden><fieldset class="seg two" aria-label="Demo riff"><label><input type="radio" name="riff" id="riff-guitar" checked>Guitar riff</label><label><input type="radio" name="riff" id="riff-bass">Funky bass</label></fieldset><p class="sm">Computer-made parts, so you can try the controls with nothing plugged in.</p></div>
+<div class="src" id="s-riff" hidden><fieldset class="seg riffs" aria-label="Demo riff"><label><input type="radio" name="riff" id="riff-guitar" checked>Guitar riff</label><label><input type="radio" name="riff" id="riff-bass">Funky bass</label><label><input type="radio" name="riff" id="riff-garage">UK garage</label><label><input type="radio" name="riff" id="riff-disco">Disco</label><label><input type="radio" name="riff" id="riff-dub">Dub reggae</label><label><input type="radio" name="riff" id="riff-rock">Rock</label></fieldset><p class="sm">One guitar part and five bass lines, all computer-made, for trying the controls with nothing plugged in.</p></div>
 <div class="src" id="s-clip" hidden><p class="sm" id="noclip">Nothing recorded yet. Press Record, play something, then press it again to hear it loop.</p><div id="clips" role="group" aria-label="Clips"></div>
 <div id="ed"><div class="side"><input type="text" id="cname" maxlength="40" aria-label="Clip name"><span class="sm" id="clen"></span><button id="tidy">Trim silence</button><button id="cdel">Delete</button></div><canvas id="wv" role="img" aria-label="Waveform of the selected clip with its loop points"></canvas><div class="pair lp"><label>Loop start <output id="o-ls"></output><input type="range" id="ls" min="0" max="1" step="0.001"></label><label>Loop end <output id="o-le"></output><input type="range" id="le" min="0" max="1" step="0.001"></label></div></div></div>
 <div class="row"><button class="go" id="go">Start</button><button class="rec" id="rec" aria-pressed="false"><i></i><span>Record</span></button><p class="sm" id="hp">Use headphones: speakers can feed back.</p><p id="msg" role="status"></p></div>
@@ -167,7 +167,8 @@ for(const k in PD)Object.assign(PD[k].DEF,{lo:1,hi:1,clipL:1,clipH:1});
 PD.slope={name:'Slope',CL:{},DEF:{atk:.2,dec:.45,sus:.12,rel:.3,sens:.65,retrig:.95,start:.3,sweep:.68,peak:.6,clean:.25,level:1,mode:1,on:1},look:{ink:'#f2efe8',acc:'#ffcb05',box:'#262522',ring:'#62c0ff',tip:['#fff','#17130d']}};
 // Alternatives named in the design overview for the Toanhenge's fitted diodes; the variants have none listed
 const REC={lo:[['red','grn','blu','mos','none'],['sil','same','s1m','b46'],['s1m2','sil2','red2','s1m']],hi:[['grn','red','blu'],['sil','same','s1m','b46'],['b46','ge','b41','b54','ss14']]};
-const RIFFS={guitar:['the demo riff',c=>riff(c)],bass:['the funky bass line',c=>funk(c)]}; // name, and what makes it
+const RIFFS={guitar:['the demo riff',c=>riff(c)],bass:['the funky bass line',c=>bassline(c,'bass')],garage:['the UK garage bass line',c=>bassline(c,'garage')],
+  disco:['the disco bass line',c=>bassline(c,'disco')],dub:['the dub reggae bass line',c=>bassline(c,'dub')],rock:['the rock bass line',c=>bassline(c,'rock')]}; // name, and what makes it
 const S={v:6,win:1,cat:1,pedal:'henge',...PD.henge.DEF,...PD.slope.DEF,src:'live',riff:'guitar',chan:'both',dev:'',buf:'low',clip:0,trim:{live:0,file:-10,riff:0,clip:0},cab:1,dio:{},mem:{}};
 const PRESETS=makePresets(M);for(const k in PD)for(const c of PRESETS[k])for(const p of c[1])p[2]={...PD[k].DEF,...p[2]};
 let CL,DEF,FIT,PRE; // of the pedal in use
@@ -465,21 +466,40 @@ function riff(ctx){
   chord(8,[0,7,12,15,19,24],1.9,.42);[12,15,19,24,19,15].forEach((n,i)=>pluck(10+i/3,n,1.2,.6));
   chord(12,[8,15,20,24],1.4,.5);chord(13.5,[10,17,22,26],1.4,.5);[22,24,27,24].forEach((n,i)=>pluck(15+i/4,n,.6,.62));
   let m=0;for(const v of y)m=Math.max(m,Math.abs(v));for(let i=0;i<len;i++)y[i]*=.35/m;return buf}
-/* Funky bass: one string at a time in E, on a lightly swung sixteenth-note grid. No drums, so the pedal hears a dry bass */
-function funk(ctx){
-  const fs=ctx.sampleRate,six=60/100/4,len=Math.round(fs*six*64),buf=ctx.createBuffer(1,len,fs),y=buf.getChannelData(0);
+/* Demo bass lines: four bars each, one note at a time on a sixteenth-note grid. No drums, so the pedal hears a dry bass.
+   Each note: [sixteenth, semitones above low E, length, voice if not the line's own]. x is a muted note, and slide glides in from the note before. */
+const VOICES={
+  finger:{g:.8,pick:.24,tone:1500,loss:4200,ring:5,noise:.05},pop:{g:.85,pick:.12,tone:4500,loss:6500,ring:3,noise:.12},x:{g:.5,pick:.2,tone:1100,loss:700,ring:.09,noise:.6},
+  round:{g:.8,pick:.32,tone:450,loss:2200,ring:4,noise:.02},pick:{g:.8,pick:.09,tone:5000,loss:6000,ring:4,noise:.15},
+  organ:{g:.8,parts:[1,.55,.3,.16,0,.1]},slide:{g:.8,parts:[1,.55,.3,.16,0,.1],glide:.045}};
+const LINES=(()=>{
+  const funk=[[0,0,2.6],[3,'x'],[4,12,.8,'pop'],[6,10,.8],[7,12,1.6],[9,'x'],[10,3,.8],[11,4,1.5],[13,7,.8],[14,10,.9],[15,'x']];
+  const step=[[0,3,2.2],[3,15,.7],[6,13,.8],[7,15,.7],[10,3,1.6],[13,6,.8],[14,8,1.4,'slide']];
+  const oct=r=>[[0,r,1.5],[2,r+12,.9],[4,r,1.5],[6,r+12,.8],[7,r+12,.6]],oct2=(r,a,b)=>[...oct(r),[8,r,1.5],[10,r+12,.9],[12,r,1.5],[14,a,.8],[15,b,.8]];
+  const skank=[[2,5,1.8],[4,5,1.5],[7,8,.9],[8,10,2.6],[12,12,1.6],[14,10,1.5]],eights=(...n)=>n.map((v,i)=>[i*2,v,1.85]);
+  return{
+    bass:{bpm:100,swing:.14,voice:'finger',bars:[funk,[[0,0,2.6],[3,'x'],[4,12,.8,'pop'],[6,'x'],[7,0,.8],[8,5,1.7],[10,6,.8],[11,7,1.7],[13,'x'],[14,10,.8,'pop'],[15,7,.8]],
+      funk,[[0,5,2.6],[3,'x'],[4,17,.8,'pop'],[6,15,.8],[7,17,1.4],[9,'x'],[10,3,.8],[11,4,.9],[12,7,.8],[13,10,.8],[14,12,1.3,'pop']]]},
+    garage:{bpm:132,swing:.24,voice:'organ',bars:[step,[[2,10,.8],[3,8,.8],[6,6,1.6],[10,1,1.6],[13,3,.7],[15,3,.7]],
+      step,[[0,11,2.2],[3,11,.7],[6,10,.8],[7,8,.8],[10,6,1.4],[13,8,.7],[14,1,1.6,'slide']]]},
+    disco:{bpm:118,swing:0,voice:'finger',bars:[oct2(5,8,9),oct2(10,5,2),oct2(3,5,7),[...oct(8),[8,0,1.5],[10,12,.9],[12,4,1.5],[14,7,.8],[15,4,.8]]]},
+    dub:{bpm:72,swing:.2,voice:'round',bars:[skank,[[2,8,1.8],[4,5,3.2],[10,3,1.6],[12,5,3]],skank,[[2,3,1.8],[4,3,1.5],[6,7,1.6],[8,5,5]]]},
+    rock:{bpm:140,swing:0,voice:'pick',bars:[eights(0,0,0,0,0,0,3,5),eights(3,3,3,3,3,3,5,3),eights(5,5,5,5,5,5,7,5),eights(8,8,8,8,7,7,3,2)]}}})();
+function bassline(ctx,id){
+  const{bpm,swing,voice,bars}=LINES[id],fs=ctx.sampleRate,six=60/bpm/4,len=Math.round(fs*six*64),buf=ctx.createBuffer(1,len,fs),y=buf.getChannelData(0);
   let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/1073741823.5-1,lpf=hz=>Math.exp(-2*Math.PI*hz/fs);
-  const FINGER={g:.8,pick:.24,tone:1500,loss:4200,ring:5,noise:.05},POP={g:.85,pick:.12,tone:4500,loss:6500,ring:3,noise:.12},GHOST={g:.5,pick:.2,tone:1100,loss:700,ring:.09,noise:.6};
-  const note=(at,n,d,v)=>{
-    const f=41.203*2**(n/12),a=lpf(v.loss),T=fs/f-a/(1-a),N=Math.floor(T),fr=T-N,L=new Float64Array(N+1),t=lpf(v.tone),dec=10**(-3/(v.ring*f)); // the loss filter's own delay comes off the string's length
+  const start=at=>Math.round((at+(at%2?swing:0))*six*fs),hz=n=>41.203*2**(n/12);
+  const string=(at,n,d,v)=>{                            // a plucked string (Karplus-Strong)
+    const f=hz(n),a=lpf(v.loss),T=fs/f-a/(1-a),N=Math.floor(T),fr=T-N,L=new Float64Array(N+1),t=lpf(v.tone),dec=10**(-3/(v.ring*f)); // the loss filter's own delay comes off the string's length
     let lp=0;for(let k=0;k<2*(N+1);k++){const i=k%(N+1);lp+=((i<N*v.pick?1:0)-v.pick+(k>N?v.noise*rnd():0)-lp)*(1-t);L[i]=lp} // a pluck, as a pickup hears it; the second lap joins the ends
-    const n0=Math.round((at+(at%2?.14:0))*six*fs),end=d*six*fs,off=Math.exp(-1/(.009*fs)),on=.0015*fs;let p=0,z=0,k=1;
+    const n0=start(at),end=d*six*fs,off=Math.exp(-1/(.009*fs)),on=.0015*fs;let p=0,z=0,k=1;
     for(let i=0;i<end+.06*fs;i++){const q=(p+1)%(N+1),x=L[p]*(1-fr)+L[q]*fr;if(i>end)k*=off;y[(n0+i)%len]+=x*v.g*k*Math.min(1,i/on);z+=(x-z)*(1-a);L[p]=z*dec;p=q}};
-  // Each bar: [sixteenth, semitones above low E, length], x for a muted note, and a fourth entry marks a pop
-  const x='x',A=[[0,0,2.6],[3,x],[4,12,.8,1],[6,10,.8],[7,12,1.6],[9,x],[10,3,.8],[11,4,1.5],[13,7,.8],[14,10,.9],[15,x]];
-  const bars=[A,[[0,0,2.6],[3,x],[4,12,.8,1],[6,x],[7,0,.8],[8,5,1.7],[10,6,.8],[11,7,1.7],[13,x],[14,10,.8,1],[15,7,.8]],
-    A,[[0,5,2.6],[3,x],[4,17,.8,1],[6,15,.8],[7,17,1.4],[9,x],[10,3,.8],[11,4,.9],[12,7,.8],[13,10,.8],[14,12,1.3,1]]];
-  bars.forEach((b,i)=>b.forEach(([s,n,d,pop])=>n===x?note(i*16+s,7,.35,GHOST):note(i*16+s,n,d,pop?POP:FINGER)));
+  const synth=(at,n,d,v,from)=>{                        // a synth organ bass: a steady low note under harmonics that fade
+    const n0=start(at),end=d*six*fs,off=Math.exp(-1/(.009*fs)),on=.003*fs;let ph=0,k=1;
+    for(let i=0;i<end+.06*fs;i++){const t=i/fs;ph+=2*Math.PI*hz(v.glide?n+(from-n)*Math.exp(-t/v.glide):n)/fs;if(i>end)k*=off;
+      let s=0;v.parts.forEach((g,h)=>{if(g)s+=g*Math.exp(-t*(1+5*h))*Math.sin((h+1)*ph)});y[(n0+i)%len]+=s*v.g*k*Math.min(1,i/on)}};
+  let last=0;bars.forEach((b,i)=>b.forEach(([s,n,d,w])=>{const at=i*16+s,v=VOICES[n==='x'?n:w||voice];
+    if(n==='x')string(at,7,.35,v);else{v.parts?synth(at,n,d,v,last):string(at,n,d,v);last=n}}));
   let m=0;for(const v of y)m=Math.max(m,Math.abs(v));for(let i=0;i<len;i++)y[i]*=.35/m;return buf}
 
 /* Controls */
