@@ -1,6 +1,6 @@
 # Toanhenge
 
-A playable web model of the Toanhenge crossover dual drive guitar pedal, at circuit design v0.6, and its two variants: the heavier Toantomb and the cleaner Toancairn. It also has the Slope, an ADSR envelope filter, from its version 0.5 design. Plug in a guitar, load a recording or use the guitar or funky bass demo riff, then turn the knobs.
+A playable web model of the Toanhenge crossover dual drive guitar pedal, at circuit design v0.6, and its two variants: the heavier Toantomb and the cleaner Toancairn. It also has the Slope, an ADSR envelope filter, from its version 0.5 design. Plug in a guitar, load a recording or use one of the demo riffs (a guitar part and five bass lines, from funk to UK garage), then turn the knobs.
 
 **Play it:** https://connorh23.github.io/toanhenge/
 
